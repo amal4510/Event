@@ -331,6 +331,12 @@
         return;
       }
 
+      if (!eventDate) {
+        formError.textContent = 'Please select your event date.';
+        formError.hidden = false;
+        return;
+      }
+
       formError.hidden = true;
       const chosenServices =
         selectedServices.size > 0
