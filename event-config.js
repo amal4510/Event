@@ -1,0 +1,1 @@
+window.EVENT_SUPABASE_CONFIG = {"anonKey":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtqa3J5ZXRseHl0cmt2enltem55Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1MDcxNTcsImV4cCI6MjExMzA4MzE1N30.cJm6Xdh3_vHxtT7aEGkbJ_rvsssK3yBOIkFIoZd2BJQ","url":"https://kjkryetlxytrkvzymzny.supabase.co"};

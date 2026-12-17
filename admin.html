@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Event Booking Admin | Brothers Event &amp; Art</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .admin-page { min-height: 100vh; padding: 2rem 0 4rem; }
+    .admin-header, .admin-card, .booking-card { border: 1px solid var(--border-primary); border-radius: var(--radius-md); background: var(--bg-card); box-shadow: var(--shadow-card); }
+    .admin-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; padding: 1rem 1.25rem; }
+    .admin-header h1 { margin: 0; color: var(--primary-dark); font-family: var(--font-serif); font-size: 1.8rem; }
+    .admin-header p { margin: 0.2rem 0 0; color: var(--text-muted); font-size: 0.85rem; }
+    .admin-header-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+    .admin-event-picker { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem; }
+    .admin-event-picker .field { min-width: min(100%, 240px); margin: 0; }
+    .admin-event-picker .field label { color: var(--text-muted); font-size: 0.72rem; }
+    .admin-layout { display: grid; grid-template-columns: minmax(260px, 0.8fr) minmax(0, 1.6fr); align-items: start; gap: 1.2rem; }
+    .admin-sidebar, .admin-main { display: grid; gap: 1.2rem; min-width: 0; }
+    .admin-card { padding: 1.2rem; }
+    .admin-card[hidden] { display: none !important; }
+    #loadOlderBookings[hidden] { display: none !important; }
+    .admin-card h2 { margin: 0 0 0.8rem; color: var(--primary-dark); font-family: var(--font-serif); font-size: 1.35rem; }
+    .admin-card p { color: var(--text-muted); font-size: 0.85rem; }
+    .admin-card .field { margin-bottom: 0.75rem; }
+    .admin-card .field input, .admin-card .field select { min-height: 44px; }
+    .admin-card .field textarea { min-height: 88px; resize: vertical; }
+    .admin-login { max-width: 440px; margin: 8vh auto 0; }
+    .admin-status { margin: 0 0 1rem; padding: 0.75rem; border-radius: var(--radius-sm); background: rgba(100, 30, 50, 0.08); color: var(--primary-dark); font-size: 0.88rem; }
+    .admin-status[hidden] { display: none; }
+    #adminDashboard[hidden], #mfaForm[hidden], #mfaEnrollment[hidden], .admin-qr-preview[hidden] { display: none !important; }
+    .mfa-enrollment { margin: 0.8rem 0; padding: 0.8rem; border-radius: var(--radius-sm); background: var(--bg); color: var(--text-muted); font-size: 0.8rem; }
+    .mfa-enrollment img { width: min(100%, 220px); margin: 0.6rem auto; }
+    .mfa-enrollment code { display: block; overflow-wrap: anywhere; color: var(--primary-dark); }
+    .admin-stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.55rem; }
+    .admin-stat { padding: 0.7rem; border-radius: var(--radius-sm); background: var(--bg); text-align: center; }
+    .admin-stat strong { display: block; color: var(--primary-dark); font-family: var(--font-serif); font-size: 1.7rem; }
+    .admin-stat span { color: var(--text-muted); font-size: 0.7rem; }
+    .admin-check { display: flex; align-items: flex-start; gap: 0.5rem; margin: 0.8rem 0; color: var(--text-muted); font-size: 0.83rem; }
+    .admin-check input { margin-top: 0.2rem; accent-color: var(--primary); }
+    .admin-qr-preview { display: block; width: min(100%, 220px); max-height: 220px; margin: 0.6rem auto; object-fit: contain; }
+    .booking-list { display: grid; gap: 0.8rem; }
+    .booking-card { padding: 1rem; box-shadow: none; }
+    .booking-card-header, .booking-actions, .booking-evidence, .booking-ticket-list { display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem; }
+    .booking-card-header { justify-content: space-between; margin-bottom: 0.5rem; }
+    .booking-reference { color: var(--primary-dark); font-weight: 700; }
+    .booking-status { padding: 0.18rem 0.55rem; border-radius: 999px; background: var(--bg-elevated); color: var(--text-muted); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; }
+    .booking-status.approved { background: #e1efdf; color: #28582c; }
+    .booking-status.rejected { background: #f4e3e1; color: #823229; }
+    .booking-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.25rem 1rem; margin: 0.7rem 0; color: var(--text-muted); font-size: 0.82rem; overflow-wrap: anywhere; }
+    .booking-evidence, .booking-ticket-list { margin-top: 0.65rem; }
+    .booking-evidence a, .booking-ticket-list span { padding: 0.3rem 0.5rem; border-radius: 6px; background: var(--bg); color: var(--primary-dark); font-size: 0.76rem; }
+    .booking-note { margin: 0.55rem 0 0; color: var(--text-muted); font-size: 0.75rem; }
+    .admin-switch { display: flex; align-items: center; gap: 0.6rem; margin: 0.9rem 0; color: var(--text); font-size: 0.88rem; }
+    .admin-switch input { width: 18px; height: 18px; accent-color: var(--primary); }
+    .scan-panel { display: grid; gap: 0.75rem; }
+    #qrReader { width: 100%; max-width: 420px; margin: 0 auto; overflow: hidden; border-radius: var(--radius-sm); }
+    .scan-result { padding: 0.85rem; border-radius: var(--radius-sm); background: var(--bg-elevated); color: var(--primary-dark); font-weight: 700; }
+    .scan-result.accepted { background: #e1efdf; color: #28582c; }
+    .scan-result.denied { background: #f4e3e1; color: #823229; }
+    .admin-footer-note { margin-top: 1rem; color: var(--text-muted); font-size: 0.75rem; }
+    .admin-package-list { display: grid; gap: 0.8rem; }
+    .admin-package-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; padding: 0.75rem; border: 1px solid var(--border-primary); border-radius: var(--radius-sm); }
+    .admin-package-row .field { margin: 0; }
+    .admin-package-row .field label { font-size: 0.72rem; }
+    .admin-package-row .package-remove { grid-column: 1 / -1; justify-self: start; }
+    @media (max-width: 520px) {
+      .admin-package-row { grid-template-columns: 1fr; }
+      .admin-event-picker { align-items: stretch; flex-direction: column; }
+    }
+    @media (max-width: 850px) { .admin-layout { grid-template-columns: 1fr; } }
+    @media (max-width: 520px) {
+      .admin-page { padding-top: 1rem; }
+      .admin-header { align-items: flex-start; flex-direction: column; }
+      .admin-stat-grid { grid-template-columns: 1fr; }
+      .booking-details { grid-template-columns: 1fr; }
+      .admin-card { padding: 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <main class="admin-page">
+    <div class="container">
+      <section class="admin-card admin-login" id="adminLoginPanel">
+        <span class="section-eyebrow">Authorized team only</span>
+        <h1>Event Booking Admin</h1>
+        <p>Sign in with an account invited by the event owner.</p>
+        <div class="admin-status" id="adminLoginMessage" role="alert" hidden></div>
+        <form id="adminLoginForm">
+          <div class="field">
+            <label for="adminEmail">Email</label>
+            <input id="adminEmail" type="email" autocomplete="username" required />
+          </div>
+          <div class="field">
+            <label for="adminPassword">Password</label>
+            <input id="adminPassword" type="password" autocomplete="current-password" required />
+          </div>
+          <button class="btn btn-primary btn-full" id="adminLoginButton" type="submit">Sign in</button>
+        </form>
+        <form id="mfaForm" hidden>
+          <div class="mfa-enrollment" id="mfaEnrollment" hidden>
+            <strong>Set up an authenticator app</strong>
+            <p>Scan this QR with your authenticator app. Keep the setup secret private. You will need a six-digit code to finish.</p>
+            <img id="mfaQrCode" alt="One-time authenticator setup QR code" />
+            <span>Manual setup key:</span>
+            <code id="mfaSetupSecret"></code>
+          </div>
+          <div class="field">
+            <label for="mfaCode">Authenticator code</label>
+            <input id="mfaCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required />
+          </div>
+          <button class="btn btn-primary btn-full" id="mfaVerifyButton" type="submit">Verify and continue</button>
+        </form>
+      </section>
+
+      <section id="adminDashboard" hidden>
+        <header class="admin-header">
+          <div>
+            <span class="section-eyebrow" id="adminEventTitle">Event manager</span>
+            <h1>Event Booking Dashboard</h1>
+            <p id="adminIdentity"></p>
+          </div>
+          <div class="admin-header-actions">
+            <div class="admin-event-picker">
+              <div class="field">
+                <label for="adminEventSelect">Selected event</label>
+                <select id="adminEventSelect"></select>
+              </div>
+              <button type="button" class="btn btn-outline" id="newEventButton">New event</button>
+            </div>
+            <button type="button" class="btn btn-outline" id="refreshDashboard">Refresh</button>
+            <button type="button" class="btn btn-outline" id="adminSignOut">Sign out</button>
+          </div>
+        </header>
+        <div class="admin-status" id="adminMessage" role="status" hidden></div>
+
+        <div class="admin-layout">
+          <aside class="admin-sidebar">
+            <section class="admin-card">
+              <h2>Booking totals</h2>
+              <div class="admin-stat-grid">
+                <div class="admin-stat"><strong id="pendingTotal">0</strong><span>Pending</span></div>
+                <div class="admin-stat"><strong id="approvedTotal">0</strong><span>Approved</span></div>
+                <div class="admin-stat"><strong id="rejectedTotal">0</strong><span>Rejected</span></div>
+              </div>
+              <p id="capacitySummary"></p>
+            </section>
+
+            <section class="admin-card">
+              <h2>Event details</h2>
+              <form id="eventSettingsForm">
+                <div class="field">
+                  <label for="eventKey">Event URL slug *</label>
+                  <input id="eventKey" type="text" maxlength="60" pattern="[a-z][a-z0-9]*(-[a-z0-9]+)*" placeholder="summer-festival-2027" required />
+                  <small>Lowercase letters, numbers and hyphens; becomes the event page link.</small>
+                </div>
+                <div class="field">
+                  <label for="eventNameInput">Event name *</label>
+                  <input id="eventNameInput" type="text" maxlength="120" required />
+                </div>
+                <div class="field">
+                  <label for="eventDateInput">Event date *</label>
+                  <input id="eventDateInput" type="date" required />
+                </div>
+                <div class="field">
+                  <label for="eventVenueInput">Venue *</label>
+                  <input id="eventVenueInput" type="text" maxlength="160" required />
+                </div>
+                <div class="field">
+                  <label for="eventDescriptionInput">Short description</label>
+                  <textarea id="eventDescriptionInput" maxlength="1000"></textarea>
+                </div>
+                <div class="field">
+                  <label for="eventCapacity">Maximum attendees (required to open sales)</label>
+                  <input id="eventCapacity" type="number" min="1" step="1" />
+                </div>
+                <div class="field">
+                  <label for="eventLogoFile">Brand logo for tickets (optional)</label>
+                  <input id="eventLogoFile" type="file" accept="image/jpeg,image/png" />
+                </div>
+                <img id="eventLogoPreview" class="admin-qr-preview" alt="Configured ticket logo preview" hidden />
+                <input id="eventLogoUrl" type="hidden" />
+                <div class="field">
+                  <label for="eventArtworkFile">Event poster artwork for tickets (optional)</label>
+                  <input id="eventArtworkFile" type="file" accept="image/jpeg,image/png" />
+                </div>
+                <img id="eventArtworkPreview" class="admin-qr-preview" alt="Configured event artwork preview" hidden />
+                <input id="eventArtworkUrl" type="hidden" />
+                <label class="admin-switch">
+                  <input id="eventBookingsEnabled" type="checkbox" />
+                  <span>Open ticket bookings</span>
+                </label>
+                <label class="admin-switch">
+                  <input id="eventPublished" type="checkbox" />
+                  <span>Show on the public upcoming-events list</span>
+                </label>
+                <button class="btn btn-primary btn-full" id="saveEventSettings" type="submit">Save event details</button>
+              </form>
+              <p class="admin-footer-note">Bookings stay paused until the event has capacity and every active package has its own hosted HTTPS payment link.</p>
+            </section>
+
+            <section class="admin-card" id="packageSettingsCard">
+              <h2>Ticket packages &amp; payment links</h2>
+              <p>Set the price and hosted payment URL for each package. Each application is for one package; customers submit a payment screenshot for manual verification.</p>
+              <form id="packagesForm">
+                <div class="admin-package-list" id="adminPackageList"></div>
+                <button type="button" class="btn btn-outline btn-full" id="addPackageButton">Add package</button>
+                <button class="btn btn-primary btn-full" id="savePackagesButton" type="submit">Save packages</button>
+              </form>
+            </section>
+
+            <section class="admin-card scan-panel">
+              <h2>Entry gate scanner</h2>
+              <p>Requires a live connection. A successful first scan atomically marks the ticket used across all gates.</p>
+              <div id="qrReader"></div>
+              <button type="button" class="btn btn-outline btn-full" id="startScanner">Start camera scanner</button>
+              <form id="manualScanForm">
+                <div class="field">
+                  <label for="manualTicketToken">Or enter/scan ticket token</label>
+                  <input id="manualTicketToken" type="text" autocomplete="off" />
+                </div>
+                <button type="submit" class="btn btn-primary btn-full">Verify entry</button>
+              </form>
+              <div class="scan-result" id="scanResult" role="status" hidden></div>
+            </section>
+          </aside>
+
+          <section class="admin-main">
+            <section class="admin-card">
+              <h2>Bookings</h2>
+              <div class="booking-list" id="bookingList" aria-live="polite"></div>
+              <button type="button" class="btn btn-outline btn-full" id="loadOlderBookings" hidden>Load older bookings</button>
+            </section>
+          </section>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="event-config.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

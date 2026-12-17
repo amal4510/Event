@@ -165,6 +165,7 @@
     { id: 'services-overview', element: document.getElementById('services-overview') },
     { id: 'sfx', element: document.getElementById('sfx') },
     { id: 'about', element: document.getElementById('about') },
+    { id: 'upcoming-event', element: document.getElementById('upcoming-event') },
     { id: 'portfolio', element: document.getElementById('portfolio') },
     { id: 'contact', element: document.getElementById('contact') },
   ].filter((section) => section.element);

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="View event details, choose a ticket package, and submit a secure booking application." />
+  <title>Event Details | Brothers Event &amp; Art</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .event-page { min-height: 100vh; padding: 1.25rem 0 4rem; }
+    .event-page-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 2rem; }
+    .event-page-header a { color: var(--primary-dark); font-weight: 700; text-decoration: none; }
+    .event-page-brand { font-family: var(--font-serif); font-size: 1.1rem; letter-spacing: 0.06em; }
+    .event-page-intro, .event-package-section, .event-booking-panel { padding: clamp(1.1rem, 3vw, 2rem); border: 1px solid var(--border-primary); border-radius: var(--radius-md); background: var(--bg-card); box-shadow: var(--shadow-card); }
+    .event-page-intro { margin-bottom: 1.3rem; }
+    .event-page-poster { width: 100%; max-height: 360px; margin-bottom: 1.2rem; border-radius: var(--radius-sm); object-fit: cover; }
+    .event-page-poster[hidden] { display: none; }
+    .event-page-intro h1 { margin: 0.35rem 0; color: var(--primary-dark); font-family: var(--font-serif); font-size: clamp(2rem, 6vw, 3.8rem); }
+    .event-page-intro p { max-width: 760px; color: var(--text-muted); }
+    .event-page-facts { display: flex; flex-wrap: wrap; gap: 0.7rem 1.5rem; color: var(--text-muted); font-weight: 600; }
+    .event-page-status { display: inline-flex; margin-top: 0.5rem; padding: 0.35rem 0.7rem; border-radius: 999px; background: var(--bg); color: var(--primary-dark); font-size: 0.78rem; font-weight: 700; }
+    .event-page-status[hidden], .event-payment-link[hidden] { display: none; }
+    .vip-cottage-card[hidden] { display: none !important; }
+    .event-package-section h2, .event-booking-panel h2 { margin: 0 0 0.5rem; color: var(--primary-dark); font-family: var(--font-serif); }
+    .event-package-section > p, .event-booking-panel > p { color: var(--text-muted); }
+    .event-package-grid { margin-top: 1.2rem; }
+    .event-package-card { min-height: 230px; }
+    .event-package-card .ticket-inclusions { flex: 1; }
+    .event-package-card .ticket-select-button { margin-top: 0.8rem; }
+    .event-package-card .ticket-select-button[aria-pressed="true"] { outline: 3px solid rgba(100, 30, 50, 0.18); }
+    .event-booking-layout { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr); gap: 1.2rem; margin-top: 1.3rem; align-items: start; }
+    .event-payment-panel, .event-booking-panel { min-width: 0; }
+    .event-payment-panel { padding: 1.25rem; border: 1px solid var(--border-primary); border-radius: var(--radius-md); background: var(--bg-elevated); }
+    .event-payment-panel h2 { color: var(--primary-dark); font-family: var(--font-serif); }
+    .event-payment-panel p, .event-payment-panel small { color: var(--text-muted); }
+    .event-payment-link { display: inline-flex; margin: 0.65rem 0; }
+    .event-booking-panel .ticket-form-grid { margin-top: 1rem; }
+    .event-booking-panel .booking-config-notice { padding: 0.7rem; border-radius: var(--radius-sm); background: var(--bg); color: var(--text-muted); }
+    .event-booking-panel .booking-config-notice[hidden] { display: none; }
+    .event-booking-message { margin-top: 0.75rem; color: var(--primary-dark); }
+    .event-booking-message[hidden] { display: none; }
+    .event-page-error { padding: 1rem; border: 1px solid var(--border-primary); border-radius: var(--radius-md); color: var(--primary-dark); }
+    @media (max-width: 760px) {
+      .event-booking-layout { grid-template-columns: 1fr; }
+      .event-package-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 520px) {
+      .event-page { padding-top: 0.8rem; }
+      .event-page-header { align-items: flex-start; }
+      .event-page-header .btn { padding-inline: 0.65rem; }
+      .event-package-grid { grid-template-columns: 1fr; }
+      .event-package-card { min-height: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main class="event-page">
+    <div class="container">
+      <header class="event-page-header">
+        <a class="event-page-brand" href="index.html">BROTHERS EVENT &amp; ART</a>
+        <a class="btn btn-outline" href="index.html#upcoming-event">All upcoming events</a>
+      </header>
+
+      <div id="eventPageMessage" class="event-page-error" role="status">Loading event details…</div>
+      <div id="eventPageContent" hidden>
+        <section class="event-page-intro">
+          <img class="event-page-poster" id="eventPoster" alt="" hidden />
+          <span class="section-eyebrow">Upcoming Event</span>
+          <h1 id="eventName"></h1>
+          <div class="event-page-facts">
+            <span id="eventDate"></span>
+            <span id="eventVenue"></span>
+          </div>
+          <p id="eventDescription"></p>
+          <span class="event-page-status" id="eventStatus" hidden></span>
+        </section>
+        <div class="vip-cottage-card" id="nyeVipCard" hidden>
+          <div>
+            <span class="section-eyebrow">Stay at the Venue</span>
+            <h3>VIP Cottage Booking</h3>
+            <p>Contact our team for cottage availability and pricing.</p>
+          </div>
+          <a class="btn btn-outline" href="https://wa.me/917559304423?text=Hello%2C%20I%20would%20like%20to%20enquire%20about%20VIP%20Cottage%20booking%20for%20New%20Year%20Eve%202027." target="_blank" rel="noopener noreferrer">Enquire on WhatsApp</a>
+        </div>
+
+        <section class="event-package-section" aria-labelledby="eventPackagesHeading">
+          <h2 id="eventPackagesHeading">Choose your ticket package</h2>
+          <p>Each package has its own secure payment link. Book one package per application. After paying, return here to submit your details and payment screenshot.</p>
+          <div class="ticket-package-grid event-package-grid" id="eventPackages"></div>
+        </section>
+
+        <div class="event-booking-layout">
+          <section class="event-payment-panel" aria-labelledby="eventPaymentHeading">
+            <span class="section-eyebrow">Step 1 · Payment</span>
+            <h2 id="eventPaymentHeading">Pay for your package</h2>
+            <p id="paymentInstructions">Choose a package above to show its payment link.</p>
+            <a class="btn btn-primary event-payment-link" id="eventPaymentLink" href="#" target="_blank" rel="noopener noreferrer" hidden>Continue to secure payment</a>
+            <small>After paying, return to this page and submit your application. A payment screenshot is supporting evidence; the team verifies the transaction before approval.</small>
+          </section>
+
+          <form class="event-booking-panel" id="eventBookingForm">
+            <span class="section-eyebrow">Step 2 · Booking request</span>
+            <h2>Submit your booking</h2>
+            <p class="booking-config-notice" id="bookingConfigNotice">Ticket sales are paused while event payment links and capacity are being configured.</p>
+            <input type="hidden" name="eventKey" id="bookingEventKey" />
+            <input type="hidden" name="packageKey" id="bookingPackageKey" />
+            <input type="hidden" name="quantity" value="1" />
+            <div class="ticket-form-grid">
+              <div class="field">
+                <label for="bookingName">Full name *</label>
+                <input type="text" id="bookingName" name="name" autocomplete="name" maxlength="120" required />
+              </div>
+              <div class="field">
+                <label for="bookingPhone">Mobile number *</label>
+                <input type="tel" id="bookingPhone" name="phone" autocomplete="tel" inputmode="tel" maxlength="20" required />
+              </div>
+              <div class="field">
+                <label for="bookingEmail">Email address *</label>
+                <input type="email" id="bookingEmail" name="email" autocomplete="email" maxlength="254" required />
+              </div>
+              <div class="field">
+                <label for="identityDocument">Masked Aadhaar or other government photo ID *</label>
+                <input type="file" id="identityDocument" name="identityDocument" accept="image/jpeg,image/png,application/pdf" required />
+                <small>Do not upload an unmasked Aadhaar. Your ID and payment evidence are stored privately and scheduled for deletion 30 days after the event.</small>
+              </div>
+              <div class="field">
+                <label for="paymentProof">Payment screenshot *</label>
+                <input type="file" id="paymentProof" name="paymentProof" accept="image/jpeg,image/png,application/pdf" required />
+                <small>Our team verifies the actual payment before approving your booking.</small>
+              </div>
+              <div class="field booking-total-field">
+                <span class="field-label">Amount to pay</span>
+                <output id="bookingTotal">Choose a package</output>
+              </div>
+            </div>
+            <label class="booking-consent">
+              <input type="checkbox" id="bookingConsent" name="consent" required />
+              <span>I consent to secure processing of my booking details and uploaded documents, and to receive ticket updates by email and WhatsApp. Any Aadhaar I upload is masked. *</span>
+            </label>
+            <div class="event-booking-message" id="bookingMessage" role="alert" hidden></div>
+            <button class="btn btn-primary btn-lg btn-full" id="bookingSubmit" type="submit" disabled>Bookings are not open</button>
+            <p class="booking-pending-note">Your application is not a ticket. Entry is allowed only after payment verification and approval.</p>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="event-config.js"></script>
+  <script src="event-page.js"></script>
+</body>
+</html>
