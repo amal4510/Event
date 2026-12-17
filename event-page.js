@@ -5,6 +5,7 @@
   const pageMessage = document.getElementById('eventPageMessage');
   const pageContent = document.getElementById('eventPageContent');
   const packageGrid = document.getElementById('eventPackages');
+  const cottageCard = document.getElementById('nyeVipCard');
   const bookingForm = document.getElementById('eventBookingForm');
   const bookingSubmit = document.getElementById('bookingSubmit');
   const bookingMessage = document.getElementById('bookingMessage');
@@ -111,7 +112,13 @@
 
       const inclusions = document.createElement('p');
       inclusions.className = 'ticket-inclusions';
-      inclusions.textContent = ticketPackage.partySize === 2 ? 'Admits two people' : 'Admits one person';
+      if (eventKey === 'nye-2027') {
+        inclusions.textContent = ticketPackage.key.endsWith('-starters')
+          ? 'Dinner included · Starters included'
+          : 'Dinner included';
+      } else {
+        inclusions.textContent = ticketPackage.partySize === 2 ? 'Admits two people' : 'Admits one person';
+      }
       card.append(inclusions);
 
       const button = document.createElement('button');
@@ -130,10 +137,12 @@
       packageGrid.append(card);
     });
 
+    if (eventKey === 'nye-2027' && cottageCard) packageGrid.append(cottageCard);
+
     if (!packages.length) {
       const empty = document.createElement('p');
       empty.textContent = 'Ticket packages have not been added for this event yet.';
-      packageGrid.append(empty);
+      packageGrid.prepend(empty);
     }
   }
 
@@ -147,8 +156,31 @@
     document.getElementById('eventName').textContent = event.eventName;
     document.getElementById('eventDate').textContent = formatDate(event.eventDate);
     document.getElementById('eventVenue').textContent = event.venue;
-    document.getElementById('eventDescription').textContent = event.description || '';
+    document.getElementById('eventVenueDetail').textContent = event.venue;
+    document.getElementById('eventDirections').href =
+      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.venue)}`;
+    document.getElementById('eventMap').src =
+      `https://maps.google.com/maps?q=${encodeURIComponent(event.venue)}&z=13&output=embed`;
+    const description = typeof event.description === 'string' ? event.description.trim() : '';
+    const descriptionElement = document.getElementById('eventDescription');
+    descriptionElement.textContent = description;
+    descriptionElement.hidden = !description;
     document.getElementById('bookingEventKey').value = eventKey;
+    const isNewYearEvent = eventKey === 'nye-2027';
+    document.querySelectorAll('.event-nye-only').forEach((section) => {
+      section.hidden = !isNewYearEvent;
+    });
+    document.querySelectorAll('a[href="#eventGallery"]').forEach((link) => {
+      link.hidden = !isNewYearEvent;
+    });
+    document.getElementById('eventVenueRegion').hidden = !isNewYearEvent;
+    document.getElementById('eventPackageNote').textContent = isNewYearEvent
+      ? bookingOpen
+        ? 'Select one of the ticket packages to continue. VIP cottage enquiries are handled separately.'
+        : 'Ticket sales open when event capacity and secure package payment links are configured. VIP cottage enquiries are handled separately.'
+      : bookingOpen
+        ? 'Select a package to continue to its secure payment link.'
+        : 'Ticket sales open when event capacity and secure package payment links are configured.';
     const poster = document.getElementById('eventPoster');
     if (typeof event.ticketArtworkUrl === 'string' && event.ticketArtworkUrl.startsWith('https://')) {
       poster.src = event.ticketArtworkUrl;
@@ -168,14 +200,11 @@
       : 'Ticket sales are paused until the event is published with capacity and a payment link for each package.';
     bookingSubmit.disabled = !bookingOpen || !selectedPackage;
     bookingSubmit.textContent = bookingOpen ? 'Submit booking application' : 'Bookings are not open';
+    if (cottageCard) cottageCard.hidden = eventKey !== 'nye-2027';
     renderPackages(Array.isArray(event.packages) ? event.packages : []);
 
     pageContent.hidden = false;
     pageMessage.hidden = true;
-    if (eventKey === 'nye-2027') {
-      const cottage = document.getElementById('nyeVipCard');
-      if (cottage) cottage.hidden = false;
-    }
   }
 
   async function loadEvent() {

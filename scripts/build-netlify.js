@@ -28,6 +28,7 @@ fs.mkdirSync(output, { recursive: true });
   'event.html',
   'admin.html',
   'styles.css',
+  'event-page.css',
   'script.js',
   'event-list.js',
   'event-page.js',
