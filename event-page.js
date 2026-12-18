@@ -44,6 +44,7 @@
         { key: 'single-starters', name: 'Single + Starters', price: 1199, partySize: 1 },
         { key: 'couple-entry', name: 'Couple Entry', price: 1699, partySize: 2 },
         { key: 'couple-starters', name: 'Couple + Starters', price: 2027, partySize: 2 },
+        { key: 'vip-cottage', name: 'Private cottage package', price: 5999, partySize: 2 },
       ],
     },
   };
@@ -145,9 +146,13 @@
       const inclusions = document.createElement('p');
       inclusions.className = 'ticket-inclusions';
       if (eventKey === 'nye-2027') {
-        inclusions.textContent = ticketPackage.key.endsWith('-starters')
-          ? 'Dinner included · Starters included'
-          : 'Dinner included';
+        if (ticketPackage.key === 'vip-cottage') {
+          inclusions.textContent = 'Per couple · Private cottage stay & dinner';
+        } else {
+          inclusions.textContent = ticketPackage.key.endsWith('-starters')
+            ? 'Dinner included · Starters included'
+            : 'Dinner included';
+        }
       } else {
         inclusions.textContent = ticketPackage.partySize === 2 ? 'Admits two people' : 'Admits one person';
       }
@@ -169,7 +174,8 @@
       packageGrid.append(card);
     });
 
-    if (eventKey === 'nye-2027' && cottageCard) packageGrid.append(cottageCard);
+    const hasVipCottagePackage = packages.some((item) => item.key === 'vip-cottage');
+    if (eventKey === 'nye-2027' && cottageCard && !hasVipCottagePackage) packageGrid.append(cottageCard);
 
     if (!packages.length) {
       const empty = document.createElement('p');
@@ -211,8 +217,10 @@
       'aria-label',
       isNewYearEvent ? 'Scroll to event highlights' : 'Scroll to ticket packages'
     );
+    const packages = Array.isArray(event.packages) ? event.packages : [];
+    const hasVipCottagePackage = packages.some((item) => item.key === 'vip-cottage');
     document.getElementById('eventVenueRegion').hidden = !isNewYearEvent;
-    document.getElementById('eventPackageNote').textContent = isNewYearEvent
+    document.getElementById('eventPackageNote').textContent = isNewYearEvent && !hasVipCottagePackage
       ? bookingOpen
         ? 'Select one of the ticket packages to continue. VIP cottage enquiries are handled separately.'
         : 'Ticket sales open when event capacity and secure package payment links are configured. VIP cottage enquiries are handled separately.'
@@ -238,8 +246,8 @@
       : 'Ticket sales are paused until the event is published with capacity and a payment link for each package.';
     bookingSubmit.disabled = !bookingOpen || !selectedPackage;
     bookingSubmit.textContent = bookingOpen ? 'Submit booking application' : 'Bookings are not open';
-    if (cottageCard) cottageCard.hidden = eventKey !== 'nye-2027';
-    renderPackages(Array.isArray(event.packages) ? event.packages : []);
+    if (cottageCard) cottageCard.hidden = eventKey !== 'nye-2027' || hasVipCottagePackage;
+    renderPackages(packages);
 
     pageContent.hidden = false;
     pageMessage.hidden = true;
