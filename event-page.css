@@ -51,9 +51,26 @@
   flex-direction: column;
   overflow: hidden;
   background-color: var(--event-black);
-  background-image: url("assets/images/showcase-stage.jpg");
-  background-position: center 46%;
-  background-size: cover;
+}
+
+.event-hero::before {
+  position: absolute;
+  z-index: -2;
+  inset: -3%;
+  background: url("assets/images/e.jpeg") center 48% / cover no-repeat;
+  animation: event-hero-drift 24s ease-in-out infinite alternate;
+  content: "";
+  will-change: transform;
+}
+
+@keyframes event-hero-drift {
+  from {
+    transform: scale(1.02);
+  }
+
+  to {
+    transform: scale(1.08);
+  }
 }
 
 .event-page-poster,
@@ -535,6 +552,16 @@
   border-radius: 8px;
   background: linear-gradient(145deg, rgba(215, 181, 109, 0.06), rgba(0, 0, 0, 0.22));
   text-align: center;
+  transition:
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    background-color 220ms ease;
+}
+
+.event-highlight:hover {
+  border-color: rgba(241, 220, 167, 0.75);
+  background-color: rgba(215, 181, 109, 0.08);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28), 0 0 18px rgba(215, 181, 109, 0.1);
 }
 
 .event-highlight-icon {
@@ -546,7 +573,23 @@
   border: 1px solid rgba(215, 181, 109, 0.35);
   border-radius: 50%;
   color: var(--event-gold);
-  font-size: 1.1rem;
+  transition:
+    border-color 220ms ease,
+    background-color 220ms ease,
+    color 220ms ease,
+    transform 220ms ease;
+}
+
+.event-highlight-icon svg {
+  width: 19px;
+  height: 19px;
+}
+
+.event-highlight:hover .event-highlight-icon {
+  transform: scale(1.1);
+  border-color: var(--event-gold-light);
+  background-color: rgba(215, 181, 109, 0.14);
+  color: var(--event-gold-light);
 }
 
 .event-highlight h3 {
@@ -581,7 +624,7 @@
 }
 
 .event-package-grid {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 0.9rem;
   margin-top: 2.5rem;
 }
@@ -659,6 +702,7 @@
 
 .event-package-section .vip-cottage-card {
   display: flex;
+  grid-column: span 2;
   flex-direction: column;
   justify-content: flex-start;
   gap: 0;
@@ -757,17 +801,27 @@
   overflow: hidden;
   border: 1px solid var(--event-line);
   background: #171613;
+  transition:
+    border-color 240ms ease,
+    box-shadow 240ms ease,
+    transform 240ms ease;
 }
 
 .event-cottage-photo img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 450ms ease;
+  transition: transform 650ms cubic-bezier(0.2, 0.65, 0.3, 1);
+}
+
+.event-cottage-photo:hover {
+  transform: translateY(-4px);
+  border-color: rgba(241, 220, 167, 0.8);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.42), 0 0 22px rgba(215, 181, 109, 0.12);
 }
 
 .event-cottage-photo:hover img {
-  transform: scale(1.04);
+  transform: scale(1.07);
 }
 
 .event-cottage-photo figcaption {
@@ -781,6 +835,12 @@
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.04em;
+  transform: translateY(5px);
+  transition: transform 240ms ease;
+}
+
+.event-cottage-photo:hover figcaption {
+  transform: translateY(0);
 }
 
 .event-cottage-inclusions {
@@ -1306,6 +1366,24 @@
   font-style: italic;
 }
 
+.event-footer-inner > .event-footer-credit {
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-style: normal;
+}
+
+.event-footer-credit a {
+  color: var(--event-gold-light);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: rgba(215, 181, 109, 0.45);
+  text-underline-offset: 3px;
+}
+
+.event-footer-credit a:hover {
+  color: #fff8e9;
+}
+
 .event-footer-socials {
   display: flex;
   align-items: center;
@@ -1320,7 +1398,58 @@
   border: 1px solid var(--event-line);
   border-radius: 50%;
   color: var(--event-gold-light);
-  font-size: 1rem;
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease,
+    background-color 180ms ease,
+    color 180ms ease;
+}
+
+.event-footer-socials a:hover,
+.event-footer-socials a:focus-visible {
+  transform: translateY(-2px);
+  border-color: var(--event-gold);
+  background-color: rgba(215, 181, 109, 0.12);
+  color: #fff8e9;
+}
+
+.event-footer-socials a:focus-visible {
+  outline: 2px solid var(--event-gold-light);
+  outline-offset: 3px;
+}
+
+.event-footer-socials svg {
+  width: 17px;
+  height: 17px;
+}
+
+.event-page-content.event-motion-enabled .event-reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 520ms ease,
+    transform 520ms cubic-bezier(0.2, 0.65, 0.3, 1),
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.event-page-content.event-motion-enabled .event-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.event-page-content.event-motion-enabled .event-highlight:nth-child(3n + 2),
+.event-page-content.event-motion-enabled .event-flow-list li:nth-child(3n + 2) {
+  transition-delay: 70ms;
+}
+
+.event-page-content.event-motion-enabled .event-highlight:nth-child(3n),
+.event-page-content.event-motion-enabled .event-flow-list li:nth-child(3n) {
+  transition-delay: 140ms;
+}
+
+.event-page-content.event-motion-enabled .ticket-package-card:nth-child(2n) {
+  transition-delay: 70ms;
 }
 
 @media (max-width: 1080px) {
@@ -1576,6 +1705,10 @@
     margin-top: 1.7rem;
   }
 
+  .event-package-section .vip-cottage-card {
+    grid-column: auto;
+  }
+
   .event-package-section .ticket-package-card,
   .event-package-section .vip-cottage-card {
     min-height: 0;
@@ -1699,6 +1832,7 @@
   .event-page *::before,
   .event-page *::after {
     scroll-behavior: auto !important;
+    animation: none !important;
     transition-duration: 0.01ms !important;
   }
 }

@@ -13,6 +13,20 @@
   const paymentLink = document.getElementById('eventPaymentLink');
   const packageKeyInput = document.getElementById('bookingPackageKey');
   const bookingTotal = document.getElementById('bookingTotal');
+  const revealObserver =
+    'IntersectionObserver' in window &&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? new IntersectionObserver(
+          (entries, observer) => {
+            entries.forEach((entry) => {
+              if (!entry.isIntersecting) return;
+              entry.target.classList.add('is-visible');
+              observer.unobserve(entry.target);
+            });
+          },
+          { threshold: 0.12, rootMargin: '0px 0px -24px 0px' }
+        )
+      : null;
   let bookingOpen = false;
   let availableAttendees = null;
   let selectedPackage = null;
@@ -52,6 +66,24 @@
 
   function formatPrice(value) {
     return `₹${value.toLocaleString('en-IN')}`;
+  }
+
+  function observeRevealElements(root) {
+    if (!revealObserver) return;
+    root.classList.add('event-motion-enabled');
+    root
+      .querySelectorAll(
+        '.event-hero-copy > *, .event-highlight, .ticket-package-card, .vip-cottage-card, ' +
+          '.event-cottage-intro, .event-cottage-photo, .event-cottage-inclusions, ' +
+          '.event-dining-content, .event-facilities-section .event-section-heading, ' +
+          '.event-facilities-grid > div, .event-flow-list > li, .event-booking-cta-inner > *, ' +
+          '.event-venue-copy, .event-map-frame, .event-payment-panel, .event-booking-panel, ' +
+          '.event-footer-inner > *'
+      )
+      .forEach((element) => {
+        element.classList.add('event-reveal');
+        revealObserver.observe(element);
+      });
   }
 
   function validPaymentUrl(value) {
@@ -94,7 +126,7 @@
         throw new Error('An event ticket package has invalid details.');
       }
       const card = document.createElement('article');
-      card.className = 'ticket-package-card event-package-card';
+      card.className = 'ticket-package-card event-package-card event-reveal';
 
       const number = document.createElement('span');
       number.className = 'ticket-package-number';
@@ -173,6 +205,12 @@
     document.querySelectorAll('a[href="#eventGallery"]').forEach((link) => {
       link.hidden = !isNewYearEvent;
     });
+    const scrollCue = document.querySelector('.event-scroll-cue');
+    scrollCue.href = isNewYearEvent ? '#eventExperience' : '#eventPackagesSection';
+    scrollCue.setAttribute(
+      'aria-label',
+      isNewYearEvent ? 'Scroll to event highlights' : 'Scroll to ticket packages'
+    );
     document.getElementById('eventVenueRegion').hidden = !isNewYearEvent;
     document.getElementById('eventPackageNote').textContent = isNewYearEvent
       ? bookingOpen
@@ -205,6 +243,7 @@
 
     pageContent.hidden = false;
     pageMessage.hidden = true;
+    observeRevealElements(pageContent);
   }
 
   async function loadEvent() {

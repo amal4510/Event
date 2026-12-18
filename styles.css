@@ -2093,6 +2093,16 @@ textarea {
   line-height: 1.25;
 }
 
+.contact-address {
+  align-items: flex-start;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.contact-address svg {
+  margin-top: 0.15rem;
+}
+
 .contact-detail svg {
   width: 25px;
   min-width: 25px;
@@ -2171,6 +2181,30 @@ textarea {
 .quote-form .field textarea::placeholder {
   color: #665b57;
   opacity: 1;
+}
+
+.quote-form .event-date-field {
+  position: relative;
+}
+
+.quote-form .field-placeholder {
+  position: absolute;
+  z-index: 1;
+  top: 24px;
+  left: 0.95rem;
+  color: #665b57;
+  font-size: 0.91rem;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.quote-form .event-date-field input[type="date"]:not(:focus):invalid {
+  color: transparent;
+}
+
+.quote-form .field input[type="date"]:focus + .field-placeholder,
+.quote-form .field input[type="date"]:valid + .field-placeholder {
+  display: none;
 }
 
 .quote-form .form-row {

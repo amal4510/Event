@@ -15,7 +15,7 @@
       <div id="eventPageMessage" class="event-page-error" role="status">Loading event details…</div>
     </div>
 
-    <div id="eventPageContent" hidden>
+    <div id="eventPageContent" class="event-page-content" hidden>
       <section class="event-hero" id="eventTop" aria-labelledby="eventName">
         <img class="event-page-poster" id="eventPoster" alt="" hidden />
         <div class="event-hero-shade" aria-hidden="true"></div>
@@ -53,7 +53,7 @@
             <span class="event-hero-eyebrow"><span aria-hidden="true"></span> BROTHERS EVENT &amp; ART PRESENTS</span>
             <h1 id="eventName"></h1>
             <p class="event-hero-tagline event-nye-only" id="eventHeroTagline">New Year Eve</p>
-            <p class="event-hero-welcome event-nye-only" id="eventHeroWelcome">Let’s welcome 2027 together!</p>
+            <p class="event-hero-welcome event-nye-only" id="eventHeroWelcome">Welcome 2027 together!</p>
             <p class="event-hero-description" id="eventDescription"></p>
             <div class="event-page-facts">
               <div class="event-fact">
@@ -87,18 +87,54 @@
             <p>A night full of music, food, fun and unforgettable moments.</p>
           </div>
           <div class="event-highlight-grid">
-            <article class="event-highlight"><span class="event-highlight-icon" aria-hidden="true">♫</span><h3>Live DJ</h3></article>
-            <article class="event-highlight"><span class="event-highlight-icon" aria-hidden="true">♪</span><h3>Live music</h3></article>
-            <article class="event-highlight"><span class="event-highlight-icon" aria-hidden="true">♨</span><h3>Veg &amp; non-veg dinner</h3></article>
-            <article class="event-highlight"><span class="event-highlight-icon" aria-hidden="true">♨</span><h3>Complimentary soup</h3></article>
-            <article class="event-highlight"><span class="event-highlight-icon" aria-hidden="true">◉</span><h3>Unlimited soft drinks</h3></article>
-            <article class="event-highlight"><span class="event-highlight-icon" aria-hidden="true">♧</span><h3>Games &amp; activities</h3></article>
-            <article class="event-highlight"><span class="event-highlight-icon" aria-hidden="true">◷</span><h3>Grand countdown</h3></article>
-            <article class="event-highlight"><span class="event-highlight-icon" aria-hidden="true">✧</span><h3>Decor &amp; lights</h3></article>
-            <article class="event-highlight"><span class="event-highlight-icon" aria-hidden="true">▣</span><h3>Selfie points</h3></article>
-            <article class="event-highlight"><span class="event-highlight-icon" aria-hidden="true">✳</span><h3>Tattoo artist</h3></article>
-            <article class="event-highlight"><span class="event-highlight-icon" aria-hidden="true">♬</span><h3>Anchor &amp; host</h3></article>
-            <article class="event-highlight"><span class="event-highlight-icon" aria-hidden="true">⬡</span><h3>Safe environment</h3></article>
+            <article class="event-highlight">
+              <span class="event-highlight-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 13v-1a7.5 7.5 0 0 1 15 0v1"/><path d="M4.5 12.5H7a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5.5a1 1 0 0 1-1-1v-5Zm15 0H17a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h1.5a1 1 0 0 0 1-1v-5Z"/><path d="M12 8v4l2 1"/></svg></span>
+              <h3>Live DJ</h3>
+            </article>
+            <article class="event-highlight">
+              <span class="event-highlight-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 18V5l10-2v13"/><path d="M10 8l10-2"/><ellipse cx="7" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/></svg></span>
+              <h3>Live music</h3>
+            </article>
+            <article class="event-highlight">
+              <span class="event-highlight-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17h16"/><path d="M6 17a6 6 0 0 1 12 0"/><path d="M12 7V5m-2 2h4"/><path d="M3 20h18"/></svg></span>
+              <h3>Unlimited veg &amp; non-veg dinner</h3>
+            </article>
+            <article class="event-highlight">
+              <span class="event-highlight-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14h12l-1.2 5H7.2L6 14Z"/><path d="M4 14h16"/><path d="M9 10c-1-1 1-2 0-3m3 3c-1-1 1-2 0-3m3 3c-1-1 1-2 0-3"/></svg></span>
+              <h3>Complimentary soup</h3>
+            </article>
+            <article class="event-highlight">
+              <span class="event-highlight-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 8 2 12h8l2-12H6Z"/><path d="M10 8 14 3"/><path d="M9 12h6"/><path d="M11 15h.01m3 2h.01"/></svg></span>
+              <h3>Unlimited soft drinks</h3>
+            </article>
+            <article class="event-highlight">
+              <span class="event-highlight-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 8 7-4 8 4v9l-7 4-8-4V8Z"/><path d="m4 8 8 4 7-4m-7 4v9"/><path d="m8 9 1 .5m6 1 1 .5m-5 5 1 .5"/></svg></span>
+              <h3>Fun games &amp; activities</h3>
+            </article>
+            <article class="event-highlight">
+              <span class="event-highlight-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6m-3 0v3m5 1 1.5-1.5"/></svg></span>
+              <h3>Grand countdown</h3>
+            </article>
+            <article class="event-highlight">
+              <span class="event-highlight-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7c4 0 4 3 9 3s5-3 9-3"/><path d="M6 8v4m6-2v5m6-7v4"/><path d="M5 15h2m5 3h2m5-3h2"/></svg></span>
+              <h3>Beautiful decor &amp; lights</h3>
+            </article>
+            <article class="event-highlight">
+              <span class="event-highlight-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16v11H4z"/><path d="m8 8 1.5-2h5L16 8"/><circle cx="12" cy="13.5" r="3.2"/><path d="M19 10h.01"/></svg></span>
+              <h3>Selfie points</h3>
+            </article>
+            <article class="event-highlight">
+              <span class="event-highlight-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m14 4 6 6-9 9-6 1 1-6 8-10Z"/><path d="m12 6 6 6M4 4v3m-1.5-1.5h3M20 15v4m-2 2h4"/></svg></span>
+              <h3>Tattoo artist</h3>
+            </article>
+            <article class="event-highlight">
+              <span class="event-highlight-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0m-6 6v4m-4 0h8"/></svg></span>
+              <h3>Anchor &amp; host</h3>
+            </article>
+            <article class="event-highlight">
+              <span class="event-highlight-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 20 6v5c0 5-3.4 8.3-8 10-4.6-1.7-8-5-8-10V6l8-3Z"/><path d="m8.5 12 2.3 2.3 4.8-5"/></svg></span>
+              <h3>Safe &amp; secure environment</h3>
+            </article>
           </div>
         </div>
       </section>
@@ -115,7 +151,7 @@
             <span class="event-eyebrow">VIP COTTAGE · COUPLE</span>
             <h3>Private cottage package</h3>
             <p class="ticket-price">₹5,999 <small>per couple</small></p>
-            <p>Ask our team about cottage facilities, availability and booking.</p>
+            <p>Only 6 cottages available!</p>
             <a class="event-button event-button-gold" href="https://wa.me/917559304423?text=Hello%2C%20I%20would%20like%20to%20enquire%20about%20the%20VIP%20Cottage%20package%20for%20New%20Year%20Eve%202027." target="_blank" rel="noopener noreferrer">Enquire on WhatsApp</a>
           </article>
           <p class="event-package-note" id="eventPackageNote">Ticket sales open when event capacity and secure package payment links are configured.</p>
@@ -131,8 +167,8 @@
           </div>
           <div class="event-cottage-gallery">
             <figure class="event-cottage-photo event-cottage-photo-wide">
-              <img src="assets/images/h6.jpeg" alt="Open-air resort lawn and dining setup" loading="lazy" />
-              <figcaption>Open-air celebration setting</figcaption>
+              <img src="assets/images/h6.jpeg" alt="Outdoor event venue and celebration setting" loading="lazy" />
+              <figcaption>Outdoor celebration setting</figcaption>
             </figure>
             <figure class="event-cottage-photo">
               <img src="assets/images/carousel-palm-garden-stage.jpeg" alt="Garden event space with evening lights" loading="lazy" />
@@ -144,29 +180,31 @@
             </figure>
           </div>
           <ul class="event-cottage-inclusions" aria-label="VIP cottage package highlights">
-            <li>Private cottage stay</li>
+            <li>Private open cottage stay</li>
             <li>DJ &amp; live music</li>
-            <li>Dinner and complimentary soup</li>
-            <li>Starters and soft drinks</li>
+            <li>Unlimited veg &amp; non-veg dinner</li>
+            <li>Complimentary soup</li>
+            <li>Starters</li>
+            <li>Unlimited soft drinks</li>
             <li>New Year celebration</li>
-            <li>Checkout on 1 January 2027</li>
+            <li>Checkout: 1 January 2027</li>
           </ul>
-          <p class="event-cottage-note">Cottage availability, exact inclusions and checkout details are confirmed by the event team.</p>
+          <p class="event-cottage-note">Images above show event venues, not verified cottage interiors. Confirm all cottage details with the team.</p>
           <a class="event-text-link" href="https://wa.me/917559304423?text=Hello%2C%20please%20share%20current%20VIP%20cottage%20photos%2C%20amenities%20and%20availability%20for%20New%20Year%20Eve%202027." target="_blank" rel="noopener noreferrer">Ask about the cottage <span aria-hidden="true">↗</span></a>
         </div>
       </section>
 
       <section class="event-dining-section event-nye-only" aria-labelledby="diningHeading">
-        <div class="event-dining-photo" role="img" aria-label="Outdoor dinner and table setup at an event venue"></div>
+        <div class="event-dining-photo" role="img" aria-label="Outdoor event venue setting"></div>
         <div class="event-dining-content">
-          <span class="event-eyebrow">A TASTE OF CELEBRATION</span>
+          <span class="event-eyebrow">A DELICIOUS SPREAD</span>
           <h2 id="diningHeading">Food &amp; Dining</h2>
-          <p>A delicious spread of veg and non-veg delicacies, with package inclusions clearly shown at booking.</p>
+          <p>Enjoy veg and non-veg delicacies throughout the celebration.</p>
           <div class="event-dining-options">
             <div><span aria-hidden="true">♨</span><strong>Complimentary soup</strong></div>
-            <div><span aria-hidden="true">♧</span><strong>Dinner included</strong></div>
-            <div><span aria-hidden="true">✧</span><strong>Starters on selected packages</strong></div>
-            <div><span aria-hidden="true">◉</span><strong>Soft drinks</strong></div>
+            <div><span aria-hidden="true">♧</span><strong>Unlimited dinner</strong></div>
+            <div><span aria-hidden="true">✧</span><strong>Starters (selected packages)</strong></div>
+            <div><span aria-hidden="true">◉</span><strong>Unlimited soft drinks</strong></div>
           </div>
         </div>
       </section>
@@ -176,15 +214,15 @@
           <div class="event-section-heading event-centered-heading">
             <span class="event-eyebrow">YOUR SAFETY, OUR PRIORITY</span>
             <h2 id="facilitiesHeading">Safety &amp; Facilities</h2>
-            <p>Event-day arrangements to help you enjoy the celebration with peace of mind.</p>
+            <p>Your safety and comfort come first.</p>
           </div>
           <div class="event-facilities-grid">
             <div><span aria-hidden="true">⌑</span><strong>Ample parking</strong></div>
             <div><span aria-hidden="true">◉</span><strong>CCTV surveillance</strong></div>
             <div><span aria-hidden="true">✚</span><strong>First aid available</strong></div>
             <div><span aria-hidden="true">♙</span><strong>Male &amp; female bouncers</strong></div>
-            <div><span aria-hidden="true">⬡</span><strong>Secure, managed event</strong></div>
-            <div><span aria-hidden="true">♡</span><strong>Couple-friendly</strong></div>
+            <div><span aria-hidden="true">⬡</span><strong>Secure &amp; well-managed</strong></div>
+            <div><span aria-hidden="true">♡</span><strong>Couple friendly</strong></div>
           </div>
         </div>
       </section>
@@ -198,7 +236,7 @@
           <ol class="event-flow-list">
             <li><span>01</span><div><h3>Select your package</h3><p>Choose the ticket package that suits your group.</p></div></li>
             <li><span>02</span><div><h3>Fill in your details</h3><p>Enter your name, mobile number and email.</p></div></li>
-            <li><span>03</span><div><h3>Upload your ID</h3><p>Provide a masked Aadhaar or other accepted photo ID.</p></div></li>
+            <li><span>03</span><div><h3>Upload your Aadhaar card</h3><p>Provide a masked Aadhaar or other accepted photo ID.</p></div></li>
             <li><span>04</span><div><h3>Make your payment</h3><p>Use the secure payment link for your selected package.</p></div></li>
             <li><span>05</span><div><h3>Upload payment screenshot</h3><p>Submit the screenshot with your booking application.</p></div></li>
             <li><span>06</span><div><h3>Get booking confirmation</h3><p>Your e-ticket follows only after payment verification and approval.</p></div></li>
@@ -307,10 +345,17 @@
             <span class="event-brand-name">BROTHERS <small>EVENT &amp; ART</small></span>
           </a>
           <p>We create. You celebrate.</p>
+          <p class="event-footer-credit">Designed by <a href="https://thetechnocyte.com" target="_blank" rel="noopener noreferrer">Technocyte</a></p>
           <div class="event-footer-socials">
-            <a href="https://www.instagram.com/team.brothers.events/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">◎</a>
-            <a href="https://wa.me/917559304423" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp">◉</a>
-            <a href="tel:+917559304423" aria-label="Call Brothers Event and Art">☎</a>
+            <a href="https://www.instagram.com/team.brothers.events/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="18" cy="6" r="1" fill="currentColor" stroke="none"/></svg>
+            </a>
+            <a href="https://wa.me/917559304423" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a8.5 8.5 0 0 1-12.5 7.4L3 20l1.2-4.3A8.5 8.5 0 1 1 20 11.5Z"/><path d="M8.2 7.7c.2-.5.5-.5.8-.5h.6c.2 0 .4.1.5.4l.9 2c.1.2.1.4 0 .6l-.6.7c-.2.2-.3.4-.1.7.5.9 1.3 1.6 2.2 2 .3.1.5 0 .7-.2l.8-.9c.2-.2.4-.2.7-.1l1.9.9c.3.1.4.3.4.5 0 .4-.2 1.4-.9 1.9-.6.5-1.3.7-2 .6-1.1-.2-2.4-.8-3.8-2.1-1.2-1.1-2.2-2.6-2.5-3.6-.3-1.1 0-2.1.4-2.8Z"/></svg>
+            </a>
+            <a href="tel:+917559304423" aria-label="Call Brothers Event and Art">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 3 5.2 2 2 0 0 1 5 3h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L9 10.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.8 1.1Z"/></svg>
+            </a>
           </div>
         </div>
       </footer>
