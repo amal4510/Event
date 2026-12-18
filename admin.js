@@ -3,7 +3,6 @@
   const loginPanel = document.getElementById('adminLoginPanel');
   const dashboard = document.getElementById('adminDashboard');
   const loginForm = document.getElementById('adminLoginForm');
-  const mfaForm = document.getElementById('mfaForm');
   const loginMessage = document.getElementById('adminLoginMessage');
   const adminMessage = document.getElementById('adminMessage');
   const bookingList = document.getElementById('bookingList');
@@ -17,7 +16,6 @@
   let scanner = null;
   let bookingOffset = 0;
   let selectedEventKey = '';
-  let pendingMfaChallenge = null;
 
   function showMessage(element, message, isError = false) {
     if (!element) return;
@@ -105,7 +103,11 @@
       headers,
     });
     const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'The admin request failed.');
+    if (!response.ok) {
+      const error = new Error(data.error || data.message || 'The admin request failed.');
+      error.status = response.status;
+      throw error;
+    }
     return data;
   }
 
@@ -209,7 +211,7 @@
     return card;
   }
 
-  async function loadDashboard(append = false) {
+  async function loadDashboard(append = false, throwOnError = false) {
     showMessage(adminMessage, 'Loading booking records…');
     try {
       const offset = append ? bookingOffset : 0;
@@ -278,6 +280,7 @@
       document.getElementById('loadOlderBookings').hidden = data.nextOffset === null;
       adminMessage.hidden = true;
     } catch (error) {
+      if (throwOnError) throw error;
       showMessage(
         adminMessage,
         error instanceof Error ? error.message : 'Could not load the dashboard.',
@@ -287,65 +290,11 @@
   }
 
   async function beginAdminSession(session) {
-    const { data: assurance, error: assuranceError } =
-      await supabaseClient.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (assuranceError) throw new Error('Could not verify admin multi-factor authentication.');
-
-    if (assurance.currentLevel === 'aal2') {
-      currentSession = session;
-      loginPanel.hidden = true;
-      dashboard.hidden = false;
-      await loadDashboard();
-      return;
-    }
-
-    const { data: factors, error: factorsError } = await supabaseClient.auth.mfa.listFactors();
-    if (factorsError) throw new Error('Could not load the admin authenticator factor.');
-    let factor = factors.totp.find((candidate) => candidate.status === 'verified');
-    let enrollment = null;
-    if (!factor) {
-      const unfinishedFactor = factors.totp.find((candidate) => candidate.status === 'unverified');
-      if (unfinishedFactor) {
-        const { error: removeError } = await supabaseClient.auth.mfa.unenroll({
-          factorId: unfinishedFactor.id,
-        });
-        if (removeError) throw new Error('Could not restart authenticator enrollment. Contact the event owner.');
-      }
-      const { data: newFactor, error: enrollError } = await supabaseClient.auth.mfa.enroll({
-        factorType: 'totp',
-        friendlyName: 'Brothers Event admin authenticator',
-      });
-      if (enrollError || !newFactor?.totp?.qr_code || !newFactor.totp.secret) {
-        throw new Error('Could not set up an authenticator for this admin account.');
-      }
-      factor = { id: newFactor.id };
-      enrollment = newFactor.totp;
-    }
-    const { data: challenge, error: challengeError } = await supabaseClient.auth.mfa.challenge({
-      factorId: factor.id,
-    });
-    if (challengeError || !challenge) {
-      throw new Error('Could not start the authenticator challenge.');
-    }
-
     currentSession = session;
-    pendingMfaChallenge = { factorId: factor.id, challengeId: challenge.id };
-    loginForm.hidden = true;
-    mfaForm.hidden = false;
-    const enrollmentPanel = document.getElementById('mfaEnrollment');
-    enrollmentPanel.hidden = !enrollment;
-    if (enrollment) {
-      document.getElementById('mfaQrCode').src =
-        `data:image/svg+xml;utf8,${encodeURIComponent(enrollment.qr_code)}`;
-      document.getElementById('mfaSetupSecret').textContent = enrollment.secret;
-    }
-    showMessage(
-      loginMessage,
-      enrollment
-        ? 'Scan the setup code, then enter the authenticator code.'
-        : 'Enter the six-digit code from your authenticator app.'
-    );
-    document.getElementById('mfaCode').focus();
+    await loadDashboard(false, true);
+    loginMessage.hidden = true;
+    loginPanel.hidden = true;
+    dashboard.hidden = false;
   }
 
   async function approveBooking(bookingId) {
@@ -519,40 +468,11 @@
       if (error || !data.session) throw new Error('Sign-in failed. Check your credentials and invited admin access.');
       await beginAdminSession(data.session);
     } catch (error) {
-      showMessage(loginMessage, error instanceof Error ? error.message : 'Sign-in failed.', true);
-    } finally {
-      button.disabled = false;
-    }
-  });
-
-  mfaForm.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (!pendingMfaChallenge) {
-      showMessage(loginMessage, 'The authenticator challenge expired. Sign in again.', true);
-      return;
-    }
-    const button = document.getElementById('mfaVerifyButton');
-    button.disabled = true;
-    try {
-      const { data, error } = await supabaseClient.auth.mfa.verify({
-        factorId: pendingMfaChallenge.factorId,
-        challengeId: pendingMfaChallenge.challengeId,
-        code: document.getElementById('mfaCode').value.trim(),
-      });
-      if (error || !data.session) throw new Error('Authenticator verification failed. Check the code and retry.');
-      const { data: assurance, error: assuranceError } =
-        await supabaseClient.auth.mfa.getAuthenticatorAssuranceLevel();
-      if (assuranceError || assurance.currentLevel !== 'aal2') {
-        throw new Error('Multi-factor verification did not reach the required assurance level.');
+      if (currentSession) {
+        await supabaseClient.auth.signOut();
+        currentSession = null;
       }
-      pendingMfaChallenge = null;
-      currentSession = data.session;
-      document.getElementById('mfaEnrollment').hidden = true;
-      loginPanel.hidden = true;
-      dashboard.hidden = false;
-      await loadDashboard();
-    } catch (error) {
-      showMessage(loginMessage, error instanceof Error ? error.message : 'Authenticator verification failed.', true);
+      showMessage(loginMessage, error instanceof Error ? error.message : 'Sign-in failed.', true);
     } finally {
       button.disabled = false;
     }
@@ -595,11 +515,8 @@
     await stopScanner();
     await supabaseClient?.auth.signOut();
     currentSession = null;
-    pendingMfaChallenge = null;
     dashboard.hidden = true;
     loginPanel.hidden = false;
-    mfaForm.hidden = true;
-    document.getElementById('mfaEnrollment').hidden = true;
     loginForm.hidden = false;
   });
   document.getElementById('startScanner').addEventListener('click', () => void startScanner());

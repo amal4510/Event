@@ -28,12 +28,6 @@ export async function requireEventAdmin(
   const { data: userData, error: userError } = await supabase.auth.getUser(token);
   if (userError || !userData.user) throw new AdminAuthError('Authentication required', 401);
 
-  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims(token);
-  if (claimsError) throw new Error('Could not verify admin authentication assurance');
-  if (!claimsData?.claims || claimsData.claims.aal !== 'aal2') {
-    throw new AdminAuthError('Complete multi-factor authentication to access the admin system', 403);
-  }
-
   const { data: admin, error: adminError } = await supabase
     .from('event_admins')
     .select('role')

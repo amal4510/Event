@@ -7,16 +7,16 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.admin-bookings]
-verify_jwt = true
+verify_jwt = false
 
 [functions.approve-booking]
-verify_jwt = true
+verify_jwt = false
 
 [functions.scan-ticket]
-verify_jwt = true
+verify_jwt = false
 
 [functions.deliver-ticket]
-verify_jwt = true
+verify_jwt = false
 
 [functions.cleanup-booking-evidence]
 verify_jwt = false
