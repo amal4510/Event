@@ -39,10 +39,8 @@ Deno.serve(async (request: Request) => {
     return jsonResponse({ error: 'Check the required booking details and privacy consent' }, 400);
   }
 
-  let identity: Awaited<ReturnType<typeof readEvidenceFile>>;
   let paymentProof: Awaited<ReturnType<typeof readEvidenceFile>>;
   try {
-    identity = await readEvidenceFile(form.get('identityDocument'), 'Identity document');
     paymentProof = await readEvidenceFile(form.get('paymentProof'), 'Payment screenshot');
   } catch (error) {
     return jsonResponse(
@@ -98,21 +96,8 @@ Deno.serve(async (request: Request) => {
   }
 
   const bookingId = crypto.randomUUID();
-  const identityPath = `${bookingId}/identity.${identity.extension}`;
   const paymentPath = `${bookingId}/payment.${paymentProof.extension}`;
   const uploadedPaths: string[] = [];
-
-  const identityUpload = await supabase.storage
-    .from('booking-evidence')
-    .upload(identityPath, identity.bytes, {
-      contentType: identity.contentType,
-      upsert: false,
-    });
-  if (identityUpload.error) {
-    console.error('Identity document upload failed:', identityUpload.error);
-    return jsonResponse({ error: 'Could not securely upload the identity document' }, 503);
-  }
-  uploadedPaths.push(identityPath);
 
   const paymentUpload = await supabase.storage
     .from('booking-evidence')
@@ -122,8 +107,6 @@ Deno.serve(async (request: Request) => {
     });
   if (paymentUpload.error) {
     console.error('Payment screenshot upload failed:', paymentUpload.error);
-    const cleanup = await supabase.storage.from('booking-evidence').remove(uploadedPaths);
-    if (cleanup.error) console.error('Failed to remove incomplete booking upload:', cleanup.error);
     return jsonResponse({ error: 'Could not securely upload the payment screenshot' }, 503);
   }
   uploadedPaths.push(paymentPath);
@@ -136,7 +119,7 @@ Deno.serve(async (request: Request) => {
     p_customer_email: email,
     p_package_key: packageKey,
     p_quantity: quantity,
-    p_identity_path: identityPath,
+    p_identity_path: null,
     p_payment_path: paymentPath,
   });
 

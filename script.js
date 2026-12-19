@@ -39,6 +39,8 @@
   const proposalWhatsappLink = document.getElementById('proposalWhatsappLink');
   const copySummaryBtn = document.getElementById('copySummaryBtn');
   const proposalClose = document.getElementById('proposalClose');
+  const eventPromoModal = document.getElementById('eventPromoModal');
+  const eventPromoClose = document.getElementById('eventPromoClose');
 
   // Hero Carousel
   const heroSlides = Array.from(document.querySelectorAll('#heroCarousel .hero-slide'));
@@ -281,7 +283,14 @@
   function closeModals() {
     if (lightboxModal) lightboxModal.hidden = true;
     if (proposalModal) proposalModal.hidden = true;
+    if (eventPromoModal) eventPromoModal.hidden = true;
     document.body.style.overflow = '';
+  }
+
+  if (eventPromoModal) {
+    eventPromoModal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    eventPromoClose?.focus();
   }
 
   document.querySelectorAll('[data-lightbox]').forEach((trigger) => {
@@ -292,8 +301,9 @@
 
   if (lightboxClose) lightboxClose.addEventListener('click', closeModals);
   if (proposalClose) proposalClose.addEventListener('click', closeModals);
+  if (eventPromoClose) eventPromoClose.addEventListener('click', closeModals);
 
-  [lightboxModal, proposalModal].forEach((modal) => {
+  [lightboxModal, proposalModal, eventPromoModal].forEach((modal) => {
     if (!modal) return;
     modal.addEventListener('click', (e) => {
       if (e.target === modal) closeModals();

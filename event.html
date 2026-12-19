@@ -24,9 +24,9 @@
         <div class="event-hero-shade" aria-hidden="true"></div>
         <div class="event-container event-hero-inner">
           <header class="event-topbar">
-            <a class="event-page-brand" href="index.html" aria-label="Brothers Event and Art home">
-              <span class="event-brand-mark" aria-hidden="true">B</span>
-              <span class="event-brand-name">BROTHERS <small>EVENT &amp; ART</small></span>
+            <a class="brand-wordmark event-brand-wordmark" href="index.html" aria-label="Brothers Event and Art home">
+              <span class="brand-main">BROTHERS</span>
+              <span class="brand-sub">EVENT &amp; ART</span>
             </a>
             <nav class="event-navigation" aria-label="Event page">
               <a href="index.html">Home</a>
@@ -176,15 +176,15 @@
           </div>
           <div class="event-cottage-gallery">
             <figure class="event-cottage-photo event-cottage-photo-wide">
-              <img src="assets/images/h6.jpeg" alt="Outdoor event venue and celebration setting" loading="lazy" />
+              <img src="assets/images/e1.jpeg" alt="Outdoor event venue and celebration setting" loading="lazy" />
               <figcaption>Outdoor celebration setting</figcaption>
             </figure>
             <figure class="event-cottage-photo">
-              <img src="assets/images/carousel-palm-garden-stage.jpeg" alt="Garden event space with evening lights" loading="lazy" />
+              <img src="assets/images/e2.jpeg" alt="Garden event space with evening lights" loading="lazy" />
               <figcaption>Garden-lit evening</figcaption>
             </figure>
             <figure class="event-cottage-photo">
-              <img src="assets/images/carousel-illuminated-canopy-stage.jpeg" alt="Illuminated canopy and event lawn" loading="lazy" />
+              <img src="assets/images/e3.jpeg" alt="Illuminated canopy and event lawn" loading="lazy" />
               <figcaption>Canopy and lawn</figcaption>
             </figure>
           </div>
@@ -245,10 +245,9 @@
           <ol class="event-flow-list">
             <li><span>01</span><div><h3>Select your package</h3><p>Choose the ticket package that suits your group.</p></div></li>
             <li><span>02</span><div><h3>Fill in your details</h3><p>Enter your name, mobile number and email.</p></div></li>
-            <li><span>03</span><div><h3>Upload your Aadhaar card</h3><p>Provide a masked Aadhaar or other accepted photo ID.</p></div></li>
-            <li><span>04</span><div><h3>Make your payment</h3><p>Use the secure payment link for your selected package.</p></div></li>
-            <li><span>05</span><div><h3>Upload payment screenshot</h3><p>Submit the screenshot with your booking application.</p></div></li>
-            <li><span>06</span><div><h3>Get booking confirmation</h3><p>Your e-ticket follows only after payment verification and approval.</p></div></li>
+            <li><span>03</span><div><h3>Make your payment</h3><p>Use the secure payment link for your selected package.</p></div></li>
+            <li><span>04</span><div><h3>Upload payment screenshot</h3><p>Submit the screenshot with your booking application.</p></div></li>
+            <li><span>05</span><div><h3>Get booking confirmation</h3><p>Your e-ticket follows only after payment verification and approval.</p></div></li>
           </ol>
         </div>
       </section>
@@ -303,7 +302,7 @@
             <form class="event-booking-panel" id="eventBookingForm">
               <span class="event-step-label"><span>02</span> BOOKING REQUEST</span>
               <h3>Send your application</h3>
-              <p class="booking-config-notice" id="bookingConfigNotice">Ticket sales are paused while event payment links and capacity are being configured.</p>
+              <p class="booking-config-notice" id="bookingConfigNotice">Ticket sales are paused while event publication and secure package payment links are being configured.</p>
               <input type="hidden" name="eventKey" id="bookingEventKey" />
               <input type="hidden" name="packageKey" id="bookingPackageKey" />
               <input type="hidden" name="quantity" value="1" />
@@ -321,14 +320,9 @@
                   <input type="email" id="bookingEmail" name="email" autocomplete="email" maxlength="254" required />
                 </div>
                 <div class="field">
-                  <label for="identityDocument">Masked Aadhaar or other government photo ID *</label>
-                  <input type="file" id="identityDocument" name="identityDocument" accept="image/jpeg,image/png,application/pdf" required />
-                  <small>Do not upload an unmasked Aadhaar. Your ID and payment evidence are stored privately and scheduled for deletion 30 days after the event.</small>
-                </div>
-                <div class="field">
                   <label for="paymentProof">Payment screenshot *</label>
                   <input type="file" id="paymentProof" name="paymentProof" accept="image/jpeg,image/png,application/pdf" required />
-                  <small>Our team verifies the actual payment before approving your booking.</small>
+                  <small>Only your payment screenshot is needed. Our team verifies the actual payment before approving your booking.</small>
                 </div>
                 <div class="field booking-total-field">
                   <span class="field-label">Amount to pay</span>
@@ -337,7 +331,7 @@
               </div>
               <label class="booking-consent">
                 <input type="checkbox" id="bookingConsent" name="consent" required />
-                <span>I consent to secure processing of my booking details and uploaded documents, and to receive ticket updates by email and WhatsApp. Any Aadhaar I upload is masked. *</span>
+                <span>I consent to secure processing of my booking details and payment screenshot, and to receive ticket updates by email and WhatsApp. *</span>
               </label>
               <div class="event-booking-message" id="bookingMessage" role="alert" hidden></div>
               <button class="event-button event-button-gold event-submit-button" id="bookingSubmit" type="submit" disabled>Bookings are not open</button>
@@ -363,9 +357,9 @@
 
       <footer class="event-footer">
         <div class="event-container event-footer-inner">
-          <a class="event-page-brand" href="index.html">
-            <span class="event-brand-mark" aria-hidden="true">B</span>
-            <span class="event-brand-name">BROTHERS <small>EVENT &amp; ART</small></span>
+          <a class="brand-wordmark event-brand-wordmark" href="index.html" aria-label="Brothers Event and Art home">
+            <span class="brand-main">BROTHERS</span>
+            <span class="brand-sub">EVENT &amp; ART</span>
           </a>
           <p>We create. You celebrate.</p>
           <p class="event-footer-credit">Designed by <a href="https://thetechnocyte.com" target="_blank" rel="noopener noreferrer">Technocyte</a></p>

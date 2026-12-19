@@ -296,7 +296,6 @@
 
     const formData = new FormData(bookingForm);
     const phoneDigits = String(formData.get('phone') || '').replace(/\D/g, '');
-    const identity = formData.get('identityDocument');
     const paymentProof = formData.get('paymentProof');
     const allowedTypes = new Set(['image/jpeg', 'image/png', 'application/pdf']);
     const maxFileSize = 8 * 1024 * 1024;
@@ -304,17 +303,12 @@
       showMessage('Enter a valid mobile number with 10 to 15 digits.', true);
       return;
     }
-    if (!(identity instanceof File) || !(paymentProof instanceof File)) {
-      showMessage('Upload both your ID document and payment screenshot.', true);
+    if (!(paymentProof instanceof File)) {
+      showMessage('Upload the payment screenshot.', true);
       return;
     }
-    if (
-      !allowedTypes.has(identity.type) ||
-      !allowedTypes.has(paymentProof.type) ||
-      identity.size > maxFileSize ||
-      paymentProof.size > maxFileSize
-    ) {
-      showMessage('Each upload must be a JPG, PNG, or PDF no larger than 8 MB.', true);
+    if (!allowedTypes.has(paymentProof.type) || paymentProof.size > maxFileSize) {
+      showMessage('The payment screenshot must be a JPG, PNG, or PDF no larger than 8 MB.', true);
       return;
     }
 

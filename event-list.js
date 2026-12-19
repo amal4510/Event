@@ -19,15 +19,6 @@
     link.className = 'upcoming-event-card';
     link.href = `event.html?event=${encodeURIComponent(event.key)}`;
 
-    if (typeof event.ticketArtworkUrl === 'string' && event.ticketArtworkUrl.startsWith('https://')) {
-      const image = document.createElement('img');
-      image.className = 'upcoming-event-card-image';
-      image.src = event.ticketArtworkUrl;
-      image.alt = '';
-      image.loading = 'lazy';
-      link.append(image);
-    }
-
     const date = document.createElement('span');
     date.className = 'upcoming-event-card-date';
     date.textContent = formatEventDate(event.date);

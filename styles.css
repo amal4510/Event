@@ -915,10 +915,10 @@ textarea {
 
 .cta-banner-media {
   position: relative;
-  min-height: 280px;
+  min-height: 380px;
   display: flex;
   align-items: center;
-  padding: 4rem 0;
+  padding: 2.5rem 0;
   overflow: hidden;
 }
 
@@ -937,10 +937,80 @@ textarea {
   background: linear-gradient(180deg, rgba(40, 10, 19, 0.78) 0%, rgba(64, 18, 32, 0.84) 100%);
 }
 
+.cta-banner-layout {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(350px, 0.8fr);
+  align-items: center;
+  gap: clamp(2rem, 5vw, 5rem);
+}
+
 .cta-banner-content {
   position: relative;
   z-index: 2;
-  text-align: center;
+  text-align: left;
+}
+
+.cta-upcoming-panel {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid rgba(247, 243, 235, 0.28);
+  border-radius: var(--radius-md);
+  background: rgba(28, 8, 14, 0.68);
+  box-shadow: 0 16px 38px rgba(18, 5, 9, 0.3);
+  backdrop-filter: blur(8px);
+}
+
+.cta-upcoming-heading {
+  margin: 0 0 0.8rem;
+  color: var(--cream);
+}
+
+.cta-upcoming-heading span {
+  color: var(--champagne);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+}
+
+.cta-upcoming-heading h2 {
+  margin: 0.2rem 0 0;
+  font-family: var(--font-serif);
+  font-size: 1.3rem;
+  font-weight: 500;
+}
+
+.cta-upcoming-panel .upcoming-events-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cta-upcoming-panel .upcoming-event-card {
+  gap: 0.3rem;
+  padding: 0.75rem;
+}
+
+.cta-upcoming-panel .upcoming-event-card h3 {
+  margin: 0.1rem 0 0;
+  font-size: 1.2rem;
+}
+
+.cta-upcoming-panel .upcoming-event-card p {
+  margin: 0;
+}
+
+.cta-upcoming-panel .upcoming-event-card-price {
+  margin-top: 0.2rem;
+}
+
+.cta-upcoming-panel .upcoming-event-card-link {
+  align-self: end;
+  margin-top: 0.2rem;
+  padding-top: 0.4rem;
+}
+
+.cta-upcoming-panel .upcoming-events-message {
+  color: var(--cream);
 }
 
 .cta-banner-title {
@@ -1410,6 +1480,27 @@ textarea {
 .proposal-dialog {
   width: min(580px, 100%);
   padding: 2rem;
+}
+
+.event-promo-dialog {
+  position: relative;
+  width: min(620px, 100%);
+  overflow: hidden;
+  border: 1px solid var(--border-primary-strong);
+  border-radius: var(--radius-lg);
+  background: #080705;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
+}
+
+.event-promo-link {
+  display: block;
+}
+
+.event-promo-image {
+  display: block;
+  width: 100%;
+  max-height: calc(100vh - 2.5rem);
+  object-fit: contain;
 }
 
 .modal-close {
@@ -2234,12 +2325,6 @@ textarea {
   font-weight: 600;
 }
 
-.upcoming-event-section {
-  background:
-    radial-gradient(ellipse at 50% 0, rgba(243, 223, 190, 0.3), transparent 50%),
-    var(--bg);
-}
-
 .upcoming-events-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
@@ -2679,6 +2764,24 @@ textarea {
     gap: 2rem;
   }
 
+  .cta-banner-media {
+    min-height: 0;
+  }
+
+  .cta-banner-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+  }
+
+  .cta-banner-content {
+    text-align: center;
+  }
+
+  .cta-upcoming-panel {
+    width: min(100%, 620px);
+    margin: 0 auto;
+  }
+
   .about-feature-grid,
   .about-vision {
     grid-template-columns: 1fr;
@@ -2741,6 +2844,22 @@ textarea {
   .hero {
     min-height: 520px;
     padding: 4.5rem 0 5.5rem;
+  }
+
+  .cta-banner-media {
+    padding: 2.75rem 0;
+  }
+
+  .cta-banner-layout {
+    gap: 1.5rem;
+  }
+
+  .cta-upcoming-panel {
+    padding: 0.75rem;
+  }
+
+  .cta-upcoming-panel .upcoming-event-card {
+    gap: 0.25rem 0.7rem;
   }
 
   .hero-carousel-bar {

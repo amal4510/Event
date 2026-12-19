@@ -118,6 +118,19 @@
   color: #fff9ea;
 }
 
+.event-brand-wordmark .brand-main {
+  color: #fff9ea;
+}
+
+.event-brand-wordmark .brand-sub {
+  color: var(--cream-soft);
+}
+
+.event-brand-wordmark .brand-sub::before,
+.event-brand-wordmark .brand-sub::after {
+  background: rgba(247, 243, 235, 0.6);
+}
+
 .event-brand-mark {
   display: grid;
   width: 42px;
@@ -894,7 +907,7 @@
   min-height: 360px;
   background:
     linear-gradient(90deg, transparent 70%, rgba(12, 12, 11, 0.55)),
-    url("assets/images/h6.jpeg") center 48% / cover;
+    url("assets/images/event-food-buffet.jpeg") center 48% / cover;
 }
 
 .event-dining-content {

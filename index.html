@@ -523,13 +523,29 @@
           loading="lazy"
         />
         <div class="cta-banner-scrim"></div>
-        <div class="container cta-banner-content">
-          <h2 class="cta-banner-title">Let’s Plan Your Next Celebration</h2>
-          <p class="cta-banner-sub">Weddings &bull; Social Events &bull; Corporate &bull; Private Parties</p>
-          <a href="#contact" class="btn btn-cream">
-            <span>Get in Touch</span>
-            <span aria-hidden="true">→</span>
-          </a>
+        <div class="container cta-banner-layout">
+          <div class="cta-banner-content">
+            <h2 class="cta-banner-title">Let’s Plan Your Next Celebration</h2>
+            <p class="cta-banner-sub">Weddings &bull; Social Events &bull; Corporate &bull; Private Parties</p>
+            <a href="#contact" class="btn btn-cream">
+              <span>Get in Touch</span>
+              <span aria-hidden="true">→</span>
+            </a>
+          </div>
+          <aside class="cta-upcoming-panel" id="upcoming-event" aria-labelledby="upcomingEventsTitle">
+            <div class="cta-upcoming-heading">
+              <span>UPCOMING EVENT</span>
+            </div>
+            <div class="upcoming-events-grid" id="upcomingEventsGrid" aria-live="polite">
+              <a class="upcoming-event-card" href="event.html?event=nye-2027">
+                <span class="upcoming-event-card-date">31 DEC 2026</span>
+                <h3>New Year Eve 2027</h3>
+                <p>Sayli Resort, Boisar</p>
+                <span class="upcoming-event-card-link">View event &amp; tickets <span aria-hidden="true">→</span></span>
+              </a>
+            </div>
+            <p class="upcoming-events-message" id="upcomingEventsMessage" role="status" hidden></p>
+          </aside>
         </div>
       </div>
 
@@ -552,25 +568,6 @@
             <span class="stat-text">Execution Excellence</span>
           </div>
         </div>
-      </div>
-    </section>
-
-    <section class="section upcoming-event-section" id="upcoming-event">
-      <div class="container">
-        <div class="section-header centered">
-          <span class="section-eyebrow">Save the Date</span>
-          <h2 class="section-title">Upcoming Events</h2>
-          <p class="section-subtitle">Explore our upcoming celebrations and open an event to see tickets and booking details.</p>
-        </div>
-        <div class="upcoming-events-grid" id="upcomingEventsGrid" aria-live="polite">
-          <a class="upcoming-event-card" href="event.html?event=nye-2027">
-            <span class="upcoming-event-card-date">31 DEC 2026</span>
-            <h3>New Year Eve 2027</h3>
-            <p>Sayli Resort, Boisar</p>
-            <span class="upcoming-event-card-link">View event &amp; tickets <span aria-hidden="true">→</span></span>
-          </a>
-        </div>
-        <p class="upcoming-events-message" id="upcomingEventsMessage" role="status" hidden></p>
       </div>
     </section>
 
@@ -998,6 +995,16 @@
       </p>
     </div>
   </footer>
+
+  <!-- New Year event announcement -->
+  <div class="modal-backdrop event-promo-backdrop" id="eventPromoModal" role="dialog" aria-modal="true" aria-label="Golden Night 2027 event announcement" hidden>
+    <div class="event-promo-dialog">
+      <button type="button" class="modal-close" id="eventPromoClose" aria-label="Close event announcement">&times;</button>
+      <a class="event-promo-link" href="event.html?event=nye-2027" aria-label="Open Golden Night 2027 event and tickets">
+        <img class="event-promo-image" src="assets/images/golden-night-2027.jpeg" alt="Golden Night 2027 New Year Eve Party at Sayali Resort, Boisar on 31 December 2026. Click to view the event and tickets." />
+      </a>
+    </div>
+  </div>
 
   <!-- Lightbox Modal -->
   <div class="modal-backdrop" id="lightboxModal" role="dialog" aria-modal="true" aria-labelledby="lightboxTitle" hidden>
