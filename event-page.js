@@ -223,10 +223,10 @@
     document.getElementById('eventPackageNote').textContent = isNewYearEvent && !hasVipCottagePackage
       ? bookingOpen
         ? 'Select one of the ticket packages to continue. VIP cottage enquiries are handled separately.'
-        : 'Ticket sales open when event capacity and secure package payment links are configured. VIP cottage enquiries are handled separately.'
+        : 'Ticket sales open when the event is published and secure payment links are configured for every package. VIP cottage enquiries are handled separately.'
       : bookingOpen
         ? 'Select a package to continue to its secure payment link.'
-        : 'Ticket sales open when event capacity and secure package payment links are configured.';
+        : 'Ticket sales open when the event is published and secure payment links are configured for every package.';
     const poster = document.getElementById('eventPoster');
     if (typeof event.ticketArtworkUrl === 'string' && event.ticketArtworkUrl.startsWith('https://')) {
       poster.src = event.ticketArtworkUrl;
@@ -243,7 +243,7 @@
     status.hidden = false;
     bookingConfigNotice.textContent = bookingOpen
       ? 'Select a ticket package, pay using its link, then return and submit this application.'
-      : 'Ticket sales are paused until the event is published with capacity and a payment link for each package.';
+      : 'Ticket sales are paused until the event is published and a secure payment link is configured for every package.';
     bookingSubmit.disabled = !bookingOpen || !selectedPackage;
     bookingSubmit.textContent = bookingOpen ? 'Submit booking application' : 'Bookings are not open';
     if (cottageCard) cottageCard.hidden = eventKey !== 'nye-2027' || hasVipCottagePackage;

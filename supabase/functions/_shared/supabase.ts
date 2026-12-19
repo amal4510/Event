@@ -33,7 +33,12 @@ export async function requireEventAdmin(
     .select('role')
     .eq('user_id', userData.user.id)
     .maybeSingle();
-  if (adminError) throw new Error('Could not verify admin access');
+  if (adminError) {
+    console.error('Admin roster query failed:', adminError);
+    throw new Error(
+      'Could not verify admin access. Check the event_admins table grants and database migrations.'
+    );
+  }
   if (admin?.role !== 'owner' && admin?.role !== 'staff') {
     throw new AdminAuthError('Admin access required', 403);
   }

@@ -265,9 +265,16 @@
       const artworkPreview = document.getElementById('eventArtworkPreview');
       artworkPreview.src = settings.ticket_artwork_url || '';
       artworkPreview.hidden = !settings.ticket_artwork_url;
-      document.getElementById('capacitySummary').textContent = data.availability
-        ? `Capacity: ${settings.capacity_attendees} attendees · ${data.availability.availableAttendees} places remain. Pending and approved bookings reserve places.`
-        : `Capacity: ${settings.capacity_attendees || 'not set'} attendees. Sales are paused unless the event is published with package payment links.`;
+      const capacitySummary = document.getElementById('capacitySummary');
+      if (settings.capacity_attendees === null) {
+        capacitySummary.textContent = data.availability?.bookingOpen
+          ? 'Capacity: Unlimited. Bookings are open.'
+          : 'Capacity: Unlimited. Sales are paused until the event is published and every active package has a hosted HTTPS payment link.';
+      } else if (data.availability) {
+        capacitySummary.textContent = `Capacity: ${settings.capacity_attendees} attendees · ${data.availability.availableAttendees} places remain. Pending and approved bookings reserve places.`;
+      } else {
+        capacitySummary.textContent = `Capacity: ${settings.capacity_attendees} attendees. Sales are paused unless the event is published with package payment links.`;
+      }
       renderPackageRows(data.packages || []);
 
       if (!append) bookingList.replaceChildren();
@@ -439,7 +446,7 @@
     supabaseClient = window.supabase.createClient(config.url, config.anonKey);
     supabaseClient.auth.getSession().then(({ data, error }) => {
       if (error) {
-        showMessage(loginMessage, 'Could not restore the admin session. Please sign in again.', true);
+        showMessage(loginMessage, `Could not restore the admin session: ${error.message}`, true);
         return;
       }
       if (data.session) {
@@ -452,6 +459,14 @@
           );
         });
       }
+    }).catch((error) => {
+      showMessage(
+        loginMessage,
+        error instanceof Error
+          ? `Could not restore the admin session: ${error.message}`
+          : 'Could not restore the admin session. Please sign in again.',
+        true
+      );
     });
   }
 
@@ -465,7 +480,8 @@
         email: document.getElementById('adminEmail').value.trim(),
         password: document.getElementById('adminPassword').value,
       });
-      if (error || !data.session) throw new Error('Sign-in failed. Check your credentials and invited admin access.');
+      if (error) throw new Error(error.message);
+      if (!data.session) throw new Error('Supabase did not return a signed-in session. Check the Auth configuration.');
       await beginAdminSession(data.session);
     } catch (error) {
       if (currentSession) {

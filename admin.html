@@ -82,7 +82,7 @@
       <section class="admin-card admin-login" id="adminLoginPanel">
         <span class="section-eyebrow">Authorized team only</span>
         <h1>Event Booking Admin</h1>
-        <p>Sign in with an account invited by the event owner.</p>
+        <p>Sign in with an invited Supabase account assigned the owner or staff role for this event.</p>
         <div class="admin-status" id="adminLoginMessage" role="alert" hidden></div>
         <form id="adminLoginForm">
           <div class="field">
@@ -155,8 +155,9 @@
                   <textarea id="eventDescriptionInput" maxlength="1000"></textarea>
                 </div>
                 <div class="field">
-                  <label for="eventCapacity">Maximum attendees (required to open sales)</label>
+                  <label for="eventCapacity">Maximum attendees (leave blank for unlimited)</label>
                   <input id="eventCapacity" type="number" min="1" step="1" />
+                  <small>Leave blank if there is no attendee limit. Pending and approved bookings count toward any limit you set.</small>
                 </div>
                 <div class="field">
                   <label for="eventLogoFile">Brand logo for tickets (optional)</label>
@@ -180,7 +181,7 @@
                 </label>
                 <button class="btn btn-primary btn-full" id="saveEventSettings" type="submit">Save event details</button>
               </form>
-              <p class="admin-footer-note">Bookings stay paused until the event has capacity and every active package has its own hosted HTTPS payment link.</p>
+              <p class="admin-footer-note">Bookings stay paused until the event is published and every active package has its own hosted HTTPS payment link. Leave maximum attendees blank for unlimited capacity.</p>
             </section>
 
             <section class="admin-card" id="packageSettingsCard">

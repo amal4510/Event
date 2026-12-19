@@ -12,8 +12,8 @@
 }
 
 .event-loading-container {
-  padding-top: 2rem;
-  padding-bottom: 2rem;
+  padding-top: 0;
+  padding-bottom: 0;
 }
 
 #eventPageContent[hidden],
@@ -1834,5 +1834,418 @@
     scroll-behavior: auto !important;
     animation: none !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+.event-page {
+  background: var(--bg);
+  color: var(--text);
+  --event-black: var(--bg);
+  --event-panel: var(--bg-card);
+  --event-panel-soft: var(--bg-elevated);
+  --event-gold: var(--primary);
+  --event-gold-light: var(--primary);
+  --event-muted: var(--text-muted);
+  --event-line: var(--border-primary);
+}
+
+.event-page-error {
+  color: var(--primary);
+}
+
+.event-hero {
+  --event-gold: var(--champagne);
+  --event-gold-light: var(--cream);
+  --event-line: rgba(247, 243, 235, 0.3);
+}
+
+.event-topbar {
+  --event-gold: var(--cream);
+  --event-gold-light: var(--cream);
+  --event-line: rgba(247, 243, 235, 0.3);
+  padding-inline: 1rem;
+  border-bottom-color: rgba(247, 243, 235, 0.25);
+  background: transparent;
+}
+
+.event-topbar .event-page-brand,
+.event-topbar .event-brand-mark,
+.event-topbar .event-navigation a,
+.event-topbar .event-nav-phone {
+  color: var(--cream);
+}
+
+.event-topbar .event-brand-mark {
+  border-color: rgba(247, 243, 235, 0.6);
+}
+
+.event-topbar .event-brand-name small {
+  color: var(--cream-soft);
+}
+
+.event-topbar .event-navigation a:hover,
+.event-topbar .event-nav-phone:hover {
+  color: var(--champagne);
+}
+
+.event-nav-phone {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex: 0 0 auto;
+  font-size: 0.78rem;
+  font-weight: 700;
+  transition: color 180ms ease;
+}
+
+.event-nav-phone:hover {
+  color: var(--primary-light);
+}
+
+.event-nav-phone svg {
+  width: 15px;
+  height: 15px;
+}
+
+.event-nav-cta,
+.event-button-gold {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--cream);
+}
+
+.event-nav-cta:hover,
+.event-button-gold:hover {
+  border-color: var(--primary-dark);
+  background: var(--primary-dark);
+  color: var(--cream);
+}
+
+.event-mobile-menu summary {
+  border-color: rgba(247, 243, 235, 0.55);
+  background: transparent;
+  color: var(--cream);
+}
+
+.event-mobile-menu-panel {
+  border-color: var(--border-primary);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-card);
+}
+
+.event-mobile-menu-panel a {
+  color: var(--text);
+}
+
+.event-mobile-menu-panel a:hover {
+  background: rgba(100, 30, 50, 0.08);
+  color: var(--primary);
+}
+
+.event-experience-section,
+.event-booking-flow,
+.event-package-section,
+.event-cottage-section,
+.event-dining-section,
+.event-booking-cta,
+.event-venue-section,
+.event-booking-section,
+.event-footer {
+  background-color: var(--bg);
+  color: var(--text);
+}
+
+.event-experience-section {
+  background:
+    radial-gradient(ellipse at 50% 0, rgba(100, 30, 50, 0.06), transparent 58%),
+    var(--bg-elevated);
+}
+
+.event-package-section {
+  background:
+    radial-gradient(ellipse at 50% 0, rgba(100, 30, 50, 0.06), transparent 55%),
+    var(--bg);
+}
+
+.event-cottage-section {
+  background:
+    radial-gradient(ellipse at 75% 30%, rgba(100, 30, 50, 0.06), transparent 40%),
+    var(--bg-elevated);
+}
+
+.event-dining-section {
+  background: var(--bg-elevated);
+}
+
+.event-facilities-section {
+  background:
+    linear-gradient(90deg, rgba(247, 243, 235, 0.91), rgba(247, 243, 235, 0.84)),
+    url("assets/images/carousel-outdoor-concert-stage.jpeg") center 45% / cover;
+}
+
+.event-facilities-grid {
+  background: rgba(255, 253, 249, 0.82);
+}
+
+.event-booking-cta {
+  background:
+    radial-gradient(ellipse at 25% 50%, rgba(100, 30, 50, 0.08), transparent 55%),
+    var(--bg-elevated);
+}
+
+.event-section-heading h2,
+.event-venue-copy h2,
+.event-cottage-intro h2,
+.event-dining-content h2,
+.event-booking-cta h2,
+.event-package-section .ticket-package-card h3,
+.event-package-section .vip-cottage-card h3,
+.event-payment-panel h3,
+.event-booking-panel h3 {
+  color: var(--text);
+}
+
+.event-section-heading > p,
+.event-venue-copy > p,
+.event-cottage-intro > p,
+.event-dining-content > p,
+.event-booking-cta p,
+.event-package-section .ticket-inclusions,
+.event-package-section .vip-cottage-card p,
+.event-package-note,
+.event-flow-list p,
+.event-payment-panel > p,
+.event-booking-panel > p:not(.booking-config-notice):not(.booking-pending-note) {
+  color: var(--text-muted);
+}
+
+.event-highlight,
+.event-package-section .ticket-package-card,
+.event-package-section .vip-cottage-card,
+.event-venue-card,
+.event-payment-panel,
+.event-booking-panel,
+.event-contact-panel {
+  border-color: var(--border-primary);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-card);
+  color: var(--text);
+}
+
+.event-highlight {
+  background: rgba(255, 253, 249, 0.8);
+}
+
+.event-highlight:hover,
+.event-package-section .ticket-package-card:hover,
+.event-package-section .ticket-package-card.is-selected,
+.event-package-section .vip-cottage-card:hover {
+  border-color: var(--border-primary-strong);
+  background-color: var(--bg-card-hover);
+  box-shadow: var(--shadow-primary);
+}
+
+.event-highlight h3,
+.event-flow-list h3,
+.event-cottage-inclusions li,
+.event-dining-options strong,
+.event-facilities-grid strong,
+.event-venue-details strong,
+.event-phone-link strong,
+.event-payment-panel h3,
+.event-booking-panel h3,
+.event-contact-panel h3 {
+  color: var(--text);
+}
+
+.event-contact-panel {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.8rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+}
+
+.event-contact-panel h3 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.55rem;
+  line-height: 1.15;
+}
+
+.event-contact-panel > p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.event-contact-link {
+  display: grid;
+  gap: 0.2rem;
+  width: 100%;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-primary);
+}
+
+.event-contact-link span {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.event-contact-link strong {
+  color: var(--primary);
+  font-size: 0.92rem;
+}
+
+.event-booking-layout {
+  grid-template-columns: minmax(250px, 0.72fr) minmax(0, 1.5fr);
+}
+
+.event-payment-panel {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.event-booking-panel {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.event-contact-panel {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.event-package-section .ticket-select-button:disabled {
+  border-color: var(--primary-dark);
+  background: var(--primary);
+  box-shadow: none;
+  color: var(--cream);
+  opacity: 1;
+}
+
+.event-booking-panel .field label,
+.event-booking-panel .field-label {
+  color: var(--text-muted);
+}
+
+.event-booking-panel .field input {
+  border-color: var(--border-primary-strong);
+  background: var(--bg-card-hover);
+  color: var(--text);
+  color-scheme: light;
+}
+
+.event-booking-panel .field input:focus {
+  border-color: var(--primary);
+  outline-color: rgba(100, 30, 50, 0.16);
+}
+
+.event-booking-panel .field input[type="file"]::file-selector-button {
+  border-color: var(--border-primary);
+  background: var(--bg-elevated);
+  color: var(--primary);
+}
+
+.event-footer {
+  border-top-color: var(--border-primary);
+}
+
+.event-footer-inner > p,
+.event-footer-inner > .event-footer-credit {
+  color: var(--text-muted);
+}
+
+.event-footer-credit a {
+  color: var(--primary);
+  text-decoration-color: var(--border-primary-strong);
+}
+
+.event-footer-credit a:hover {
+  color: var(--primary-dark);
+}
+
+.event-footer-socials a {
+  border-color: var(--border-primary);
+  color: var(--primary);
+}
+
+.event-footer-socials a:hover,
+.event-footer-socials a:focus-visible {
+  border-color: var(--primary);
+  background-color: rgba(100, 30, 50, 0.08);
+  color: var(--primary-dark);
+}
+
+.event-footer-socials a:focus-visible {
+  outline-color: var(--primary);
+}
+
+@media (max-width: 1080px) {
+  .event-navigation {
+    display: none;
+  }
+
+  .event-mobile-menu {
+    display: block;
+  }
+}
+
+@media (max-width: 760px) {
+  .event-booking-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .event-payment-panel,
+  .event-booking-panel,
+  .event-contact-panel {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .event-payment-panel {
+    order: 0;
+  }
+
+  .event-booking-panel {
+    order: 1;
+  }
+
+  .event-contact-panel {
+    order: 2;
+  }
+}
+
+@media (max-width: 520px) {
+  .event-topbar {
+    gap: 0.2rem;
+    padding-inline: 0;
+  }
+
+  .event-nav-phone {
+    gap: 0.25rem;
+    font-size: 0.62rem;
+  }
+
+  .event-nav-phone svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  .event-mobile-menu summary {
+    gap: 0.35rem;
+    padding: 0.5rem;
+    font-size: 0.68rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .event-nav-phone {
+    font-size: 0.65rem;
+  }
+
+  .event-nav-phone svg {
+    display: none;
   }
 }
