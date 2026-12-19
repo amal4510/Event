@@ -6,9 +6,22 @@ export class AdminAuthError extends Error {
   }
 }
 
+function getSecretKey(): string | undefined {
+  const secretKeysRaw = Deno.env.get('SUPABASE_SECRET_KEYS');
+  if (secretKeysRaw) {
+    try {
+      const parsed = JSON.parse(secretKeysRaw) as Record<string, unknown>;
+      if (typeof parsed.default === 'string' && parsed.default) return parsed.default;
+    } catch {
+      // Fall back to legacy SUPABASE_SERVICE_ROLE_KEY below.
+    }
+  }
+  return Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+}
+
 export function createServiceClient(): SupabaseClient {
   const url = Deno.env.get('SUPABASE_URL');
-  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  const serviceRoleKey = getSecretKey();
   if (!url || !serviceRoleKey) {
     throw new Error('Supabase service configuration is missing');
   }

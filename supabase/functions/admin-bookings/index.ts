@@ -224,6 +224,9 @@ Deno.serve(async (request: Request) => {
 
   if (body.action === 'reject') {
     const bookingId = String(body.bookingId || '');
+    if (!/^[0-9a-f-]{36}$/i.test(bookingId)) {
+      return jsonResponse({ error: 'Invalid booking ID' }, 400);
+    }
     const reason = typeof body.reason === 'string' ? body.reason : '';
     const { error } = await supabase.rpc('reject_booking', {
       p_booking_id: bookingId,
@@ -281,8 +284,8 @@ Deno.serve(async (request: Request) => {
       p_capacity_attendees: capacity,
       p_bookings_enabled: bookingsEnabled,
       p_is_published: isPublished,
-      p_brand_logo_url: brandLogoUrl,
-      p_ticket_artwork_url: ticketArtworkUrl,
+      p_brand_logo_url: brandLogoUrl || null,
+      p_ticket_artwork_url: ticketArtworkUrl || null,
     });
     if (error) {
       console.error('Event settings update failed:', error);

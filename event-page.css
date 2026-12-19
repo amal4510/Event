@@ -2135,7 +2135,21 @@
   background: var(--primary);
   box-shadow: none;
   color: var(--cream);
-  opacity: 1;
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
+.event-booking-message.denied {
+  border-color: rgba(130, 50, 41, 0.35);
+  background: #f4e3e1;
+  color: #823229;
+}
+
+.event-submit-button:disabled {
+  border-color: var(--border-primary-strong);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  cursor: not-allowed;
 }
 
 .event-booking-panel .field label,

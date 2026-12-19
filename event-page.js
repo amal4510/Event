@@ -319,7 +319,6 @@
         method: 'POST',
         headers: {
           apikey: config.anonKey,
-          Authorization: `Bearer ${config.anonKey}`,
         },
         body: formData,
       });

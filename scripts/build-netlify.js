@@ -4,10 +4,13 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const output = path.join(root, 'dist');
 const supabaseUrl = process.env.SUPABASE_URL?.trim();
-const supabaseAnonKey = process.env.SUPABASE_ANON_KEY?.trim();
+const supabaseAnonKey =
+  process.env.SUPABASE_PUBLISHABLE_KEY?.trim() || process.env.SUPABASE_ANON_KEY?.trim();
 
 if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error('Set the Netlify SUPABASE_URL and SUPABASE_ANON_KEY environment variables.');
+  throw new Error(
+    'Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY (or SUPABASE_ANON_KEY) in Netlify environment variables.'
+  );
 }
 
 let parsedSupabaseUrl;

@@ -93,8 +93,44 @@
     packages.forEach((ticketPackage) => addPackageRow(ticketPackage));
   }
 
+  async function resetToLogin(message, isError = false) {
+    await stopScanner();
+    currentSession = null;
+    selectedEventKey = '';
+    bookingOffset = 0;
+    bookingList.replaceChildren();
+    packageList.replaceChildren();
+    eventSelect.replaceChildren();
+    scanResult.hidden = true;
+    scanResult.textContent = '';
+    document.getElementById('adminIdentity').textContent = '';
+    document.getElementById('adminPassword').value = '';
+    dashboard.hidden = true;
+    loginPanel.hidden = false;
+    loginForm.hidden = false;
+    if (message) {
+      showMessage(loginMessage, message, isError);
+    } else {
+      loginMessage.hidden = true;
+    }
+  }
+
   async function api(endpoint, options = {}) {
-    if (!currentSession?.access_token) throw new Error('Your session expired. Please sign in again.');
+    if (supabaseClient) {
+      const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
+      if (sessionError || !sessionData.session?.access_token) {
+        await resetToLogin('Your session expired. Please sign in again.', true);
+        const expired = new Error('Your session expired. Please sign in again.');
+        expired.status = 401;
+        throw expired;
+      }
+      currentSession = sessionData.session;
+    }
+    if (!currentSession?.access_token) {
+      const expired = new Error('Your session expired. Please sign in again.');
+      expired.status = 401;
+      throw expired;
+    }
     const headers = new Headers(options.headers || {});
     headers.set('apikey', config.anonKey);
     headers.set('Authorization', `Bearer ${currentSession.access_token}`);
@@ -106,6 +142,12 @@
     if (!response.ok) {
       const error = new Error(data.error || data.message || 'The admin request failed.');
       error.status = response.status;
+      if (response.status === 401 || response.status === 403) {
+        if (!dashboard.hidden) {
+          await supabaseClient?.auth.signOut();
+          await resetToLogin(error.message, true);
+        }
+      }
       throw error;
     }
     return data;
@@ -444,6 +486,15 @@
     document.getElementById('adminLoginButton').disabled = true;
   } else {
     supabaseClient = window.supabase.createClient(config.url, config.anonKey);
+    supabaseClient.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT') {
+        void resetToLogin();
+        return;
+      }
+      if ((event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') && session) {
+        currentSession = session;
+      }
+    });
     supabaseClient.auth.getSession().then(({ data, error }) => {
       if (error) {
         showMessage(loginMessage, `Could not restore the admin session: ${error.message}`, true);
@@ -452,8 +503,7 @@
       if (data.session) {
         void beginAdminSession(data.session).catch(async (sessionError) => {
           await supabaseClient.auth.signOut();
-          showMessage(
-            loginMessage,
+          await resetToLogin(
             sessionError instanceof Error ? sessionError.message : 'Admin sign-in could not be completed.',
             true
           );
@@ -507,6 +557,10 @@
     eventSelect.disabled = true;
     settingsForm.reset();
     document.getElementById('eventKey').readOnly = false;
+    document.getElementById('eventLogoUrl').value = '';
+    document.getElementById('eventArtworkUrl').value = '';
+    document.getElementById('eventLogoFile').value = '';
+    document.getElementById('eventArtworkFile').value = '';
     document.getElementById('addPackageButton').disabled = true;
     document.getElementById('savePackagesButton').disabled = true;
     packageList.replaceChildren(
@@ -514,6 +568,10 @@
     );
     ['eventLogoPreview', 'eventArtworkPreview'].forEach((id) => {
       const preview = document.getElementById(id);
+      if (preview.dataset.objectUrl) {
+        URL.revokeObjectURL(preview.dataset.objectUrl);
+        delete preview.dataset.objectUrl;
+      }
       preview.hidden = true;
       preview.removeAttribute('src');
     });
@@ -528,12 +586,8 @@
     showMessage(adminMessage, 'Enter the new event details, save, then add ticket packages and payment links.');
   });
   document.getElementById('adminSignOut').addEventListener('click', async () => {
-    await stopScanner();
     await supabaseClient?.auth.signOut();
-    currentSession = null;
-    dashboard.hidden = true;
-    loginPanel.hidden = false;
-    loginForm.hidden = false;
+    await resetToLogin();
   });
   document.getElementById('startScanner').addEventListener('click', () => void startScanner());
   document.getElementById('manualScanForm').addEventListener('submit', (event) => {
