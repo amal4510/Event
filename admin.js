@@ -10,10 +10,66 @@
   const packageList = document.getElementById('adminPackageList');
   const eventSelect = document.getElementById('adminEventSelect');
   const scanResult = document.getElementById('scanResult');
+  const bookingSearch = document.getElementById('bookingSearch');
+  const viewLiveEventLink = document.getElementById('viewLiveEventLink');
+  const tabButtons = Array.from(document.querySelectorAll('.admin-tab'));
+  const tabPanels = {
+    bookings: document.getElementById('tabBookings'),
+    scanner: document.getElementById('tabScanner'),
+    event: document.getElementById('tabEvent'),
+    packages: document.getElementById('tabPackages'),
+  };
   let currentUser = null;
   let scanner = null;
   let bookingOffset = 0;
   let selectedEventKey = '';
+  let activeTab = 'bookings';
+  let loadedBookings = [];
+  let statusFilter = 'all';
+
+  function switchTab(nextTab) {
+    if (!tabPanels[nextTab]) return;
+    if (activeTab === 'scanner' && nextTab !== 'scanner') {
+      void stopScanner();
+    }
+    activeTab = nextTab;
+    tabButtons.forEach((button) => {
+      const selected = button.dataset.tab === nextTab;
+      button.classList.toggle('is-active', selected);
+      button.setAttribute('aria-selected', String(selected));
+    });
+    Object.entries(tabPanels).forEach(([key, panel]) => {
+      if (panel) panel.hidden = key !== nextTab;
+    });
+  }
+
+  function applyBookingFilters() {
+    const query = (bookingSearch?.value || '').trim().toLowerCase();
+    const filtered = loadedBookings.filter((booking) => {
+      if (statusFilter !== 'all' && booking.status !== statusFilter) return false;
+      if (!query) return true;
+      const haystack = [
+        booking.booking_reference,
+        booking.customer_name,
+        booking.customer_phone,
+        booking.customer_email,
+        booking.package_key,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(query);
+    });
+    bookingList.replaceChildren();
+    if (!filtered.length) {
+      const emptyText = loadedBookings.length
+        ? 'No bookings match your current filter or search.'
+        : 'No bookings have been submitted yet.';
+      bookingList.append(makeTextElement('p', emptyText, 'booking-empty'));
+      return;
+    }
+    filtered.forEach((booking) => bookingList.append(buildBookingCard(booking)));
+  }
 
   function showMessage(element, message, isError = false) {
     if (!element) return;
@@ -75,14 +131,26 @@
     addInput('Display name *', 'text', ticketPackage.display_name, 'name', { defaultValue: '' });
     addInput('Price in INR *', 'number', ticketPackage.price_inr, 'price', { defaultValue: '' });
     addInput('Admits *', 'select', ticketPackage.party_size, 'partySize', { defaultValue: '1' });
-    addInput('Hosted payment URL (required to open sales)', 'url', ticketPackage.payment_url, 'paymentUrl', { defaultValue: '' });
+    const paymentInput = addInput('Hosted payment URL (required to open sales)', 'url', ticketPackage.payment_url, 'paymentUrl', { defaultValue: '' });
+
+    const footer = document.createElement('div');
+    footer.className = 'admin-package-footer';
+    const linkBadge = makeTextElement('span', '', 'package-link-badge');
+    const syncBadge = () => {
+      const valid = /^https:\/\/\S+$/.test(paymentInput.value.trim());
+      linkBadge.textContent = valid ? 'Payment link ready' : 'Missing HTTPS payment link';
+      linkBadge.classList.toggle('is-ok', valid);
+    };
+    syncBadge();
+    paymentInput.addEventListener('input', syncBadge);
 
     const remove = document.createElement('button');
     remove.type = 'button';
     remove.className = 'btn btn-outline btn-sm package-remove';
     remove.textContent = 'Remove package';
     remove.addEventListener('click', () => row.remove());
-    row.append(remove);
+    footer.append(linkBadge, remove);
+    row.append(footer);
     packageList.append(row);
   }
 
@@ -109,6 +177,14 @@
     currentUser = null;
     selectedEventKey = '';
     bookingOffset = 0;
+    loadedBookings = [];
+    statusFilter = 'all';
+    if (bookingSearch) bookingSearch.value = '';
+    document.querySelectorAll('.booking-filter-btn').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.statusFilter === 'all');
+    });
+    document.getElementById('pendingTabBadge').textContent = '0';
+    switchTab('bookings');
     bookingList.replaceChildren();
     packageList.replaceChildren();
     eventSelect.replaceChildren();
@@ -164,10 +240,18 @@
 
     const header = document.createElement('div');
     header.className = 'booking-card-header';
-    header.append(
+    const headLeft = document.createElement('div');
+    headLeft.className = 'booking-head-left';
+    headLeft.append(
       makeTextElement('span', booking.booking_reference, 'booking-reference'),
       makeTextElement('span', booking.status, `booking-status ${booking.status}`)
     );
+    const amount = makeTextElement(
+      'span',
+      `₹${Number(booking.total_amount_inr).toLocaleString('en-IN')}`,
+      'booking-amount'
+    );
+    header.append(headLeft, amount);
     card.append(header);
 
     const packageData = Array.isArray(booking.ticket_packages)
@@ -177,20 +261,22 @@
     const details = document.createElement('div');
     details.className = 'booking-details';
     [
-      `Customer: ${booking.customer_name}`,
-      `Mobile: ${booking.customer_phone}`,
-      `Email: ${booking.customer_email}`,
-      `Package: ${packageName} × ${booking.quantity}`,
-      `Attendees: ${booking.attendee_count}`,
-      `Amount: ₹${Number(booking.total_amount_inr).toLocaleString('en-IN')}`,
-      `Submitted: ${new Date(booking.submitted_at).toLocaleString()}`,
-      `Payment: verify the transaction in the provider account`,
-    ].forEach((detail) => details.append(makeTextElement('span', detail)));
+      ['Customer', booking.customer_name],
+      ['Mobile', booking.customer_phone],
+      ['Email', booking.customer_email],
+      ['Package', `${packageName} × ${booking.quantity}`],
+      ['Attendees', String(booking.attendee_count)],
+      ['Submitted', new Date(booking.submitted_at).toLocaleString()],
+    ].forEach(([label, value]) => {
+      const cell = document.createElement('div');
+      cell.append(document.createTextNode(label), makeTextElement('strong', value || '—'));
+      details.append(cell);
+    });
     card.append(details);
 
     const evidence = document.createElement('div');
     evidence.className = 'booking-evidence';
-    addEvidenceLink(evidence, 'ID document', booking.identityUrl);
+    if (booking.identityUrl) addEvidenceLink(evidence, 'ID document', booking.identityUrl);
     addEvidenceLink(evidence, 'payment screenshot', booking.paymentUrl);
     if (booking.ticketUrl) addEvidenceLink(evidence, 'issued ticket PDF', booking.ticketUrl);
     card.append(evidence);
@@ -257,11 +343,19 @@
       document.getElementById('adminIdentity').textContent =
         `${currentUser?.email || 'admin'} · ${data.adminRole}`;
       const ownerCanEdit = data.adminRole === 'owner';
-      settingsForm.closest('.admin-card').hidden = !ownerCanEdit;
-      document.getElementById('packageSettingsCard').hidden = !ownerCanEdit;
+      document.getElementById('tabBtnEvent').hidden = !ownerCanEdit;
+      document.getElementById('tabBtnPackages').hidden = !ownerCanEdit;
+      if (!ownerCanEdit && (activeTab === 'event' || activeTab === 'packages')) {
+        switchTab('bookings');
+      }
       document.getElementById('newEventButton').hidden = !ownerCanEdit;
       document.getElementById('addPackageButton').disabled = !ownerCanEdit || !data.settings;
       document.getElementById('savePackagesButton').disabled = !ownerCanEdit || !data.settings;
+      if (viewLiveEventLink) {
+        viewLiveEventLink.href = selectedEventKey
+          ? `event.html?event=${encodeURIComponent(selectedEventKey)}`
+          : 'index.html';
+      }
       eventSelect.replaceChildren();
       (data.events || []).forEach((event) => {
         const option = document.createElement('option');
@@ -278,6 +372,7 @@
         return;
       }
       document.getElementById('pendingTotal').textContent = String(data.totals.pending);
+      document.getElementById('pendingTabBadge').textContent = String(data.totals.pending);
       document.getElementById('approvedTotal').textContent = String(data.totals.approved);
       document.getElementById('rejectedTotal').textContent = String(data.totals.rejected);
 
@@ -311,12 +406,8 @@
       }
       renderPackageRows(data.packages || []);
 
-      if (!append) bookingList.replaceChildren();
-      if (!data.bookings.length && !append) {
-        bookingList.append(makeTextElement('p', 'No bookings have been submitted yet.'));
-      } else {
-        data.bookings.forEach((booking) => bookingList.append(buildBookingCard(booking)));
-      }
+      loadedBookings = append ? [...loadedBookings, ...(data.bookings || [])] : [...(data.bookings || [])];
+      applyBookingFilters();
       bookingOffset = data.nextOffset ?? 0;
       document.getElementById('loadOlderBookings').hidden = data.nextOffset === null;
       adminMessage.hidden = true;
@@ -462,7 +553,7 @@
         },
         () => {}
       );
-      document.getElementById('startScanner').textContent = 'Scanner running';
+      document.getElementById('startScanner').textContent = 'Stop camera scanner';
     } catch (error) {
       scanner = null;
       showMessage(
@@ -546,20 +637,42 @@
       preview.removeAttribute('src');
     });
     document.getElementById('pendingTotal').textContent = '0';
+    document.getElementById('pendingTabBadge').textContent = '0';
     document.getElementById('approvedTotal').textContent = '0';
     document.getElementById('rejectedTotal').textContent = '0';
     document.getElementById('capacitySummary').textContent =
       'Save the event details before adding package payment links.';
     document.getElementById('adminEventTitle').textContent = 'Create event details';
-    bookingList.replaceChildren(makeTextElement('p', 'Save the event details to view its bookings.'));
+    loadedBookings = [];
+    bookingList.replaceChildren(makeTextElement('p', 'Save the event details to view its bookings.', 'booking-empty'));
     document.getElementById('loadOlderBookings').hidden = true;
+    switchTab('event');
     showMessage(adminMessage, 'Enter the new event details, save, then add ticket packages and payment links.');
   });
   document.getElementById('adminSignOut').addEventListener('click', async () => {
     await signOutServer();
     await resetToLogin();
   });
-  document.getElementById('startScanner').addEventListener('click', () => void startScanner());
+  tabButtons.forEach((button) => {
+    button.addEventListener('click', () => switchTab(button.dataset.tab));
+  });
+  document.querySelectorAll('.booking-filter-btn').forEach((button) => {
+    button.addEventListener('click', () => {
+      statusFilter = button.dataset.statusFilter || 'all';
+      document.querySelectorAll('.booking-filter-btn').forEach((btn) => {
+        btn.classList.toggle('is-active', btn === button);
+      });
+      applyBookingFilters();
+    });
+  });
+  bookingSearch?.addEventListener('input', applyBookingFilters);
+  document.getElementById('startScanner').addEventListener('click', () => {
+    if (scanner) {
+      void stopScanner();
+    } else {
+      void startScanner();
+    }
+  });
   document.getElementById('manualScanForm').addEventListener('submit', (event) => {
     event.preventDefault();
     void verifyTicket(document.getElementById('manualTicketToken').value);
