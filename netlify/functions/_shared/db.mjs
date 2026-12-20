@@ -5,12 +5,16 @@ let schemaReadyPromise = null;
 
 export function getSql() {
   if (!cachedSql) {
-    if (!process.env.NETLIFY_DATABASE_URL && !process.env.DATABASE_URL) {
-      throw new Error('Database is not configured. Enable Netlify DB (NETLIFY_DATABASE_URL).');
+    const dbUrl =
+      process.env.NETLIFY_DATABASE_URL ||
+      process.env.NETLIFY_DB_URL ||
+      process.env.DATABASE_URL;
+    if (!dbUrl) {
+      throw new Error(
+        'Database is not configured. Enable Netlify Database (NETLIFY_DATABASE_URL or NETLIFY_DB_URL).'
+      );
     }
-    cachedSql = process.env.NETLIFY_DATABASE_URL
-      ? neon()
-      : neon(process.env.DATABASE_URL);
+    cachedSql = process.env.NETLIFY_DATABASE_URL ? neon() : neon(dbUrl);
   }
   return cachedSql;
 }
