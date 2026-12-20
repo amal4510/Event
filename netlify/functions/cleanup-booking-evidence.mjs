@@ -28,18 +28,16 @@ export default async (request) => {
 
     const dueKeys = dueEvents.map((event) => event.event_key);
     const bookings = await sql`
-      select id, identity_object_path, payment_object_path
+      select id, event_key, identity_object_path, payment_object_path
       from bookings
-      where event_key = any(${dueKeys}::text[])
-    `;
-    const bookingIds = bookings.map((b) => b.id);
-    const tickets = bookingIds.length
+    `.then((rows) => rows.filter((b) => dueKeys.includes(b.event_key)));
+    const bookingIds = new Set(bookings.map((b) => b.id));
+    const tickets = bookingIds.size
       ? await sql`
-          select id, ticket_pdf_path
+          select id, booking_id, ticket_pdf_path
           from tickets
-          where booking_id = any(${bookingIds}::uuid[])
-            and ticket_pdf_path is not null
-        `
+          where ticket_pdf_path is not null
+        `.then((rows) => rows.filter((t) => bookingIds.has(t.booking_id)))
       : [];
 
     const evidencePaths = bookings.flatMap((b) =>
@@ -55,21 +53,20 @@ export default async (request) => {
     const evidenceBookingIds = bookings
       .filter((b) => b.identity_object_path || b.payment_object_path)
       .map((b) => b.id);
-    if (evidenceBookingIds.length) {
+    for (const id of evidenceBookingIds) {
       await sql`
         update bookings
         set identity_object_path = null,
             payment_object_path = null,
             evidence_deleted_at = now()
-        where id = any(${evidenceBookingIds}::uuid[])
+        where id = ${id}::uuid
       `;
     }
-    const ticketIds = tickets.map((t) => t.id);
-    if (ticketIds.length) {
+    for (const ticket of tickets) {
       await sql`
         update tickets
         set ticket_pdf_path = null
-        where id = any(${ticketIds}::uuid[])
+        where id = ${ticket.id}::uuid
       `;
     }
 
