@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { getDatabase } from '@netlify/database';
+import { isEventAssetUrl, isSecurePaymentUrl } from './http.mjs';
 
 let cachedDb = null;
 let bootstrapPromise = null;
@@ -74,7 +75,7 @@ export async function getPublicEventConfig(sql, eventKey, includeUnpublished = f
 
   const [packages, reservedRows] = await Promise.all([
     sql`
-      select package_key, display_name, price_inr, party_size, payment_url
+      select package_key, display_name, price_inr, party_size, payment_url, payment_qr_url
       from ticket_packages
       where event_key = ${eventKey}
         and is_active = true
@@ -99,10 +100,14 @@ export async function getPublicEventConfig(sql, eventKey, includeUnpublished = f
     month: '2-digit',
     day: '2-digit',
   }).format(new Date());
-  const allPackagesHavePaymentUrl =
+  const allPackagesHavePaymentOption =
     packages.length > 0 &&
     packages.every(
-      (pkg) => typeof pkg.payment_url === 'string' && /^https:\/\/\S+$/.test(pkg.payment_url)
+      (pkg) =>
+        (typeof pkg.payment_url === 'string' && isSecurePaymentUrl(pkg.payment_url)) ||
+        (typeof pkg.payment_qr_url === 'string' &&
+          pkg.payment_qr_url.length > 0 &&
+          isEventAssetUrl(pkg.payment_qr_url, eventKey))
     );
   const capacity =
     settings.capacity_attendees === null || settings.capacity_attendees === undefined
@@ -121,7 +126,7 @@ export async function getPublicEventConfig(sql, eventKey, includeUnpublished = f
     bookingOpen:
       settings.bookings_enabled === true &&
       eventDate >= istToday &&
-      allPackagesHavePaymentUrl &&
+      allPackagesHavePaymentOption &&
       (capacity === null || capacity > reserved),
     capacity,
     availableAttendees,
@@ -131,6 +136,7 @@ export async function getPublicEventConfig(sql, eventKey, includeUnpublished = f
       price: Number(pkg.price_inr),
       partySize: Number(pkg.party_size),
       paymentUrl: pkg.payment_url || null,
+      paymentQrUrl: pkg.payment_qr_url || null,
     })),
   };
 }

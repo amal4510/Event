@@ -245,7 +245,7 @@
           <ol class="event-flow-list">
             <li><span>01</span><div><h3>Select your package</h3><p>Choose the ticket package that suits your group.</p></div></li>
             <li><span>02</span><div><h3>Fill in your details</h3><p>Enter your name, mobile number and email.</p></div></li>
-            <li><span>03</span><div><h3>Make your payment</h3><p>Use the secure payment link for your selected package.</p></div></li>
+            <li><span>03</span><div><h3>Make your payment</h3><p>Use the UPI / payment link or scan the QR code for your selected package.</p></div></li>
             <li><span>04</span><div><h3>Upload payment screenshot</h3><p>Submit the screenshot with your booking application.</p></div></li>
             <li><span>05</span><div><h3>Get booking confirmation</h3><p>Your e-ticket follows only after payment verification and approval.</p></div></li>
           </ol>
@@ -288,11 +288,19 @@
           </div>
 
           <div class="event-booking-layout">
-            <section class="event-payment-panel" aria-labelledby="eventPaymentHeading">
+            <section class="event-payment-panel" id="eventPaymentPanel" aria-labelledby="eventPaymentHeading">
               <span class="event-step-label"><span>01</span> PAYMENT</span>
               <h3 id="eventPaymentHeading">Pay for your package</h3>
-              <p id="paymentInstructions">Choose a package above to show its payment link.</p>
+              <p id="paymentInstructions">Choose a package above to show its UPI link and payment QR code.</p>
               <a class="event-button event-button-gold event-payment-link" id="eventPaymentLink" href="#" target="_blank" rel="noopener noreferrer" hidden>Continue to secure payment</a>
+              <div class="event-payment-divider" id="eventPaymentDivider" hidden><span>OR SCAN QR</span></div>
+              <div class="event-payment-qr-box" id="eventPaymentQrBox" hidden>
+                <div class="event-payment-qr-frame">
+                  <img id="eventPaymentQrImage" alt="Package payment QR code" />
+                </div>
+                <p class="event-payment-qr-caption" id="eventPaymentQrCaption">Scan with any UPI app to pay</p>
+                <a class="event-payment-qr-open" id="eventPaymentQrOpen" href="#" target="_blank" rel="noopener noreferrer">Open / save QR image ↗</a>
+              </div>
               <div class="event-payment-reminder">
                 <span aria-hidden="true">i</span>
                 <small>A payment screenshot is supporting evidence, not proof of payment. The team verifies the transaction before approval.</small>
@@ -302,7 +310,7 @@
             <form class="event-booking-panel" id="eventBookingForm">
               <span class="event-step-label"><span>02</span> BOOKING REQUEST</span>
               <h3>Send your application</h3>
-              <p class="booking-config-notice" id="bookingConfigNotice">Ticket sales are paused while event publication and secure package payment links are being configured.</p>
+              <p class="booking-config-notice" id="bookingConfigNotice">Ticket sales are paused while event publication and package payment options are being configured.</p>
               <input type="hidden" name="eventKey" id="bookingEventKey" />
               <input type="hidden" name="packageKey" id="bookingPackageKey" />
               <input type="hidden" name="quantity" value="1" />

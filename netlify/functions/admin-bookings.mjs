@@ -271,6 +271,7 @@ export default async (request) => {
     const assetLabels = {
       'brand-logo': 'Brand logo',
       'ticket-artwork': 'Ticket artwork',
+      'package-qr': 'Package payment QR code',
     };
     if (
       form.get('action') !== 'uploadEventAsset' ||
@@ -372,20 +373,29 @@ export default async (request) => {
 
     if (bookingsEnabled) {
       const pkgRows = await sql`
-        select payment_url
+        select payment_url, payment_qr_url
         from ticket_packages
         where event_key = ${eventKey}
           and is_active = true
       `;
       if (!pkgRows.length) {
         return jsonResponse(
-          { error: 'Add at least one active package with a secure payment link before opening bookings' },
+          { error: 'Add at least one active package with a payment/UPI link or QR code before opening bookings' },
           400
         );
       }
-      if (pkgRows.some((pkg) => !pkg.payment_url || !isSecurePaymentUrl(pkg.payment_url))) {
+      if (
+        pkgRows.some((pkg) => {
+          const hasLink = typeof pkg.payment_url === 'string' && isSecurePaymentUrl(pkg.payment_url);
+          const hasQr =
+            typeof pkg.payment_qr_url === 'string' &&
+            pkg.payment_qr_url.length > 0 &&
+            isEventAssetUrl(pkg.payment_qr_url, eventKey);
+          return !hasLink && !hasQr;
+        })
+      ) {
         return jsonResponse(
-          { error: 'Every active package needs its own secure payment link before opening bookings' },
+          { error: 'Every active package needs a payment/UPI link or QR code before opening bookings' },
           400
         );
       }
@@ -461,6 +471,7 @@ export default async (request) => {
       const price = Number(item.price);
       const partySize = Number(item.partySize);
       const paymentUrl = typeof item.paymentUrl === 'string' ? item.paymentUrl.trim() : '';
+      const paymentQrUrl = typeof item.paymentQrUrl === 'string' ? item.paymentQrUrl.trim() : '';
       if (
         !isValidPackageKey(key) ||
         seenKeys.has(key) ||
@@ -470,32 +481,49 @@ export default async (request) => {
         price < 1 ||
         price > 10000000 ||
         ![1, 2].includes(partySize) ||
-        (paymentUrl !== '' && !isSecurePaymentUrl(paymentUrl))
+        (paymentUrl !== '' && !isSecurePaymentUrl(paymentUrl)) ||
+        !isEventAssetUrl(paymentQrUrl, eventKey)
       ) {
         return jsonResponse(
-          { error: 'A package name, amount, party size or HTTPS payment URL is invalid' },
+          { error: 'A package name, amount, party size, payment/UPI URL, or QR image is invalid' },
           400
         );
       }
       seenKeys.add(key);
-      normalized.push({ key, name, price, partySize, paymentUrl: paymentUrl || null });
+      normalized.push({
+        key,
+        name,
+        price,
+        partySize,
+        paymentUrl: paymentUrl || null,
+        paymentQrUrl: paymentQrUrl || null,
+      });
     }
 
     if (
       eventExists[0].bookings_enabled &&
-      (!normalized.length || normalized.some((pkg) => !pkg.paymentUrl))
+      (!normalized.length || normalized.some((pkg) => !pkg.paymentUrl && !pkg.paymentQrUrl))
     ) {
       return jsonResponse(
-        { error: 'Every active package needs its own secure payment link while bookings are open' },
+        { error: 'Every active package needs a payment/UPI link or QR code while bookings are open' },
         400
       );
     }
+
+    const previousQrRows = await sql`
+      select payment_qr_url
+      from ticket_packages
+      where event_key = ${eventKey}
+        and payment_qr_url is not null
+    `;
+    const previousQrUrls = new Set(previousQrRows.map((row) => row.payment_qr_url).filter(Boolean));
+    const keptQrUrls = new Set(normalized.map((pkg) => pkg.paymentQrUrl).filter(Boolean));
 
     await sql`update ticket_packages set is_active = false where event_key = ${eventKey}`;
     for (const pkg of normalized) {
       await sql`
         insert into ticket_packages (
-          event_key, package_key, display_name, price_inr, party_size, payment_url, is_active
+          event_key, package_key, display_name, price_inr, party_size, payment_url, payment_qr_url, is_active
         )
         values (
           ${eventKey},
@@ -504,6 +532,7 @@ export default async (request) => {
           ${pkg.price},
           ${pkg.partySize},
           ${pkg.paymentUrl},
+          ${pkg.paymentQrUrl},
           true
         )
         on conflict (event_key, package_key) do update
@@ -511,9 +540,26 @@ export default async (request) => {
             price_inr = excluded.price_inr,
             party_size = excluded.party_size,
             payment_url = excluded.payment_url,
+            payment_qr_url = excluded.payment_qr_url,
             is_active = true
       `;
     }
+
+    const remainingQrRows = await sql`
+      select payment_qr_url
+      from ticket_packages
+      where event_key = ${eventKey}
+        and payment_qr_url is not null
+    `;
+    const activeReferences = new Set(remainingQrRows.map((row) => row.payment_qr_url).filter(Boolean));
+    const obsoleteQrKeys = [...previousQrUrls]
+      .filter((url) => !keptQrUrls.has(url) && !activeReferences.has(url))
+      .map((url) => extractEventAssetKey(url, eventKey))
+      .filter((key) => key && key.startsWith(`${eventKey}/package-qr-`));
+    if (obsoleteQrKeys.length) {
+      await deleteBlobs(ASSET_STORE, obsoleteQrKeys).catch(() => {});
+    }
+
     return jsonResponse({ status: 'updated' });
   }
 
@@ -537,7 +583,7 @@ export default async (request) => {
       return jsonResponse({ error: 'Event not found' }, 404);
     }
 
-    const [bookingBlobRows, ticketBlobRows] = await Promise.all([
+    const [bookingBlobRows, ticketBlobRows, packageQrRows] = await Promise.all([
       sql`
         select identity_object_path, payment_object_path
         from bookings
@@ -549,6 +595,12 @@ export default async (request) => {
         join bookings b on b.id = t.booking_id
         where b.event_key = ${eventKey}
       `,
+      sql`
+        select payment_qr_url
+        from ticket_packages
+        where event_key = ${eventKey}
+          and payment_qr_url is not null
+      `,
     ]);
 
     const evidenceKeys = bookingBlobRows.flatMap((row) => [
@@ -559,6 +611,7 @@ export default async (request) => {
     const assetKeys = [
       extractEventAssetKey(eventRow.brand_logo_url, eventKey),
       extractEventAssetKey(eventRow.ticket_artwork_url, eventKey),
+      ...packageQrRows.map((row) => extractEventAssetKey(row.payment_qr_url, eventKey)),
     ];
 
     // Delete bookings first so tickets cascade cleanly before ticket_packages are dropped.

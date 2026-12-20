@@ -40,14 +40,24 @@ export function isValidUuid(value) {
 }
 
 export function isSecurePaymentUrl(value) {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (!trimmed || /\s/.test(trimmed)) return false;
   try {
-    const url = new URL(value);
-    return (
-      url.protocol === 'https:' &&
-      Boolean(url.hostname) &&
-      !url.username &&
-      !url.password
-    );
+    const url = new URL(trimmed);
+    if (url.protocol === 'https:') {
+      return Boolean(url.hostname) && !url.username && !url.password;
+    }
+    if (url.protocol === 'upi:') {
+      const pa = (url.searchParams.get('pa') || '').trim();
+      return (
+        url.hostname.toLowerCase() === 'pay' &&
+        !url.username &&
+        !url.password &&
+        /^[a-zA-Z0-9._-]{2,}@[a-zA-Z0-9.-]{2,}$/.test(pa)
+      );
+    }
+    return false;
   } catch {
     return false;
   }

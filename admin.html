@@ -536,7 +536,57 @@
       border-radius: 12px;
       background: var(--bg);
     }
-    .admin-package-row .field:nth-child(5) { grid-column: 1 / -1; }
+    .admin-package-row .field:nth-child(5),
+    .admin-package-qr-box { grid-column: 1 / -1; }
+    .admin-package-qr-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.9rem;
+      padding: 0.85rem 1rem;
+      border: 1px dashed var(--border-primary-strong);
+      border-radius: 10px;
+      background: var(--bg-card);
+    }
+    .admin-package-qr-controls {
+      flex: 1 1 240px;
+      display: grid;
+      gap: 0.35rem;
+      min-width: 0;
+    }
+    .admin-package-qr-controls label {
+      color: var(--primary-dark);
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .admin-package-qr-controls input[type="file"] {
+      width: 100%;
+      font-size: 0.82rem;
+    }
+    .admin-package-qr-controls small {
+      color: var(--text-muted);
+      font-size: 0.73rem;
+    }
+    .admin-package-qr-preview-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex: 0 0 auto;
+    }
+    .admin-package-qr-thumb {
+      width: 96px;
+      height: 96px;
+      padding: 4px;
+      border: 1px solid var(--border-primary);
+      border-radius: 8px;
+      background: #fff;
+      object-fit: contain;
+    }
+    .admin-package-qr-remove {
+      padding: 0.35rem 0.65rem;
+      min-height: 34px;
+      font-size: 0.74rem;
+    }
     .admin-package-footer {
       grid-column: 1 / -1;
       display: flex;
@@ -1129,15 +1179,15 @@
               <button class="btn btn-primary" id="saveEventSettings" type="submit">Save event details</button>
             </div>
           </form>
-          <p class="admin-footer-note">Bookings stay paused until the event is published and every active package has its own hosted HTTPS payment link.</p>
+          <p class="admin-footer-note">Bookings stay paused until the event is published and every active package has a payment/UPI link or QR code image.</p>
         </section>
 
         <!-- Tab 4: Packages & Payment Links (Owner only) -->
         <section class="admin-card" id="tabPackages" role="tabpanel" aria-labelledby="tabBtnPackages" hidden>
           <div class="admin-panel-head">
             <div>
-              <h2>Ticket Packages &amp; Payment Links</h2>
-              <p>Set prices, guest counts, and hosted HTTPS payment URLs for each package (Razorpay, Cashfree, Stripe, UPI link, etc.).</p>
+              <h2>Ticket Packages &amp; Payments</h2>
+              <p>Set prices, guest counts, a payment/UPI link, and a separate payment QR code image for each package.</p>
             </div>
           </div>
 

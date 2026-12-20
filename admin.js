@@ -345,6 +345,30 @@
     return element;
   }
 
+  function isValidPackagePaymentUrl(value) {
+    if (typeof value !== 'string') return false;
+    const trimmed = value.trim();
+    if (!trimmed || /\s/.test(trimmed)) return false;
+    try {
+      const url = new URL(trimmed);
+      if (url.protocol === 'https:') {
+        return Boolean(url.hostname) && !url.username && !url.password;
+      }
+      if (url.protocol === 'upi:') {
+        const pa = (url.searchParams.get('pa') || '').trim();
+        return (
+          url.hostname.toLowerCase() === 'pay' &&
+          !url.username &&
+          !url.password &&
+          /^[a-zA-Z0-9._-]{2,}@[a-zA-Z0-9.-]{2,}$/.test(pa)
+        );
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  }
+
   function addPackageRow(ticketPackage = {}) {
     const row = document.createElement('div');
     row.className = 'admin-package-row';
@@ -379,10 +403,12 @@
         input.max = '10000000';
         input.step = '1';
       }
-      if (type === 'url') input.maxLength = 2048;
-      if (type === 'url') input.pattern = 'https://.*';
+      if (options.maxLength) input.maxLength = options.maxLength;
+      if (options.inputMode) input.inputMode = options.inputMode;
+      if (options.placeholder) input.placeholder = options.placeholder;
       input.value = String(value ?? options.defaultValue ?? '');
       field.append(label, input);
+      if (options.helpText) field.append(makeTextElement('small', options.helpText));
       row.append(field);
       return input;
     }
@@ -391,16 +417,126 @@
     addInput('Display name *', 'text', ticketPackage.display_name, 'name', { defaultValue: '' });
     addInput('Price in INR *', 'number', ticketPackage.price_inr, 'price', { defaultValue: '' });
     addInput('Admits *', 'select', ticketPackage.party_size, 'partySize', { defaultValue: '1' });
-    const paymentInput = addInput('Hosted payment URL (required to open sales)', 'url', ticketPackage.payment_url, 'paymentUrl', { defaultValue: '' });
+    const paymentInput = addInput(
+      'Payment / UPI link (https:// or upi://pay?...)',
+      'text',
+      ticketPackage.payment_url,
+      'paymentUrl',
+      {
+        defaultValue: '',
+        maxLength: 2048,
+        inputMode: 'url',
+        placeholder: 'https://... or upi://pay?pa=name@upi&pn=Name&am=899&cu=INR',
+        helpText: 'Shown as a clickable pay button during checkout. Supports HTTPS links and UPI deep links.',
+      }
+    );
+
+    const qrBox = document.createElement('div');
+    qrBox.className = 'admin-package-qr-box';
+
+    const qrControls = document.createElement('div');
+    qrControls.className = 'admin-package-qr-controls';
+    const qrFileId = `package-${rowId}-paymentQrFile`;
+    const qrLabel = makeTextElement('label', 'Payment QR code image (for this package)');
+    qrLabel.htmlFor = qrFileId;
+    const qrFileInput = document.createElement('input');
+    qrFileInput.id = qrFileId;
+    qrFileInput.type = 'file';
+    qrFileInput.accept = 'image/jpeg,image/png';
+    qrFileInput.dataset.packageField = 'paymentQrFile';
+    const qrHelp = makeTextElement(
+      'small',
+      'Upload a unique JPG or PNG QR image (max 8 MB). Customers see it right next to the UPI link when purchasing this package.'
+    );
+    const qrUrlInput = document.createElement('input');
+    qrUrlInput.type = 'hidden';
+    qrUrlInput.dataset.packageField = 'paymentQrUrl';
+    qrUrlInput.value = String(ticketPackage.payment_qr_url || '');
+    qrControls.append(qrLabel, qrFileInput, qrHelp, qrUrlInput);
+
+    const qrPreviewWrap = document.createElement('div');
+    qrPreviewWrap.className = 'admin-package-qr-preview-wrap';
+    const qrPreview = document.createElement('img');
+    qrPreview.className = 'admin-package-qr-thumb';
+    qrPreview.alt = 'Package payment QR preview';
+    const qrRemove = document.createElement('button');
+    qrRemove.type = 'button';
+    qrRemove.className = 'btn btn-outline admin-package-qr-remove';
+    qrRemove.textContent = 'Remove QR';
+    qrPreviewWrap.append(qrPreview, qrRemove);
+    qrBox.append(qrControls, qrPreviewWrap);
+    row.append(qrBox);
 
     const footer = document.createElement('div');
     footer.className = 'admin-package-footer';
     const linkBadge = makeTextElement('span', '', 'package-link-badge');
-    const syncBadge = () => {
-      const valid = /^https:\/\/\S+$/.test(paymentInput.value.trim());
-      linkBadge.textContent = valid ? 'Payment link ready' : 'Missing HTTPS payment link';
-      linkBadge.classList.toggle('is-ok', valid);
+
+    const syncQrPreview = () => {
+      const hasSavedQr = Boolean(qrUrlInput.value.trim());
+      const hasPendingQr = Boolean(qrFileInput.files?.[0]);
+      const hasAnyQr = hasSavedQr || hasPendingQr;
+      if (!hasPendingQr) {
+        if (qrPreview.dataset.objectUrl) {
+          URL.revokeObjectURL(qrPreview.dataset.objectUrl);
+          delete qrPreview.dataset.objectUrl;
+        }
+        qrPreview.src = hasSavedQr ? qrUrlInput.value.trim() : '';
+      }
+      qrPreview.hidden = !hasAnyQr;
+      qrRemove.hidden = !hasAnyQr;
     };
+
+    const syncBadge = () => {
+      const rawUrl = paymentInput.value.trim();
+      const hasLink = isValidPackagePaymentUrl(rawUrl);
+      const isUpi = hasLink && /^upi:/i.test(rawUrl);
+      const hasQr = Boolean(qrUrlInput.value.trim() || qrFileInput.files?.[0]);
+      if (hasLink && hasQr) {
+        linkBadge.textContent = isUpi ? 'UPI link + QR ready' : 'Link + QR ready';
+      } else if (hasLink) {
+        linkBadge.textContent = isUpi ? 'UPI link ready (add QR optionally)' : 'Payment link ready (add QR optionally)';
+      } else if (hasQr) {
+        linkBadge.textContent = 'QR ready (add UPI link optionally)';
+      } else {
+        linkBadge.textContent = 'Missing payment/UPI link or QR';
+      }
+      linkBadge.classList.toggle('is-ok', hasLink || hasQr);
+    };
+
+    qrFileInput.addEventListener('change', () => {
+      const file = qrFileInput.files?.[0];
+      if (!file) {
+        syncQrPreview();
+        syncBadge();
+        return;
+      }
+      if (!['image/jpeg', 'image/png'].includes(file.type) || file.size > 8 * 1024 * 1024) {
+        showMessage(adminMessage, 'Package QR image must be a JPG or PNG no larger than 8 MB.', true);
+        qrFileInput.value = '';
+        syncQrPreview();
+        syncBadge();
+        return;
+      }
+      if (qrPreview.dataset.objectUrl) URL.revokeObjectURL(qrPreview.dataset.objectUrl);
+      qrPreview.dataset.objectUrl = URL.createObjectURL(file);
+      qrPreview.src = qrPreview.dataset.objectUrl;
+      qrPreview.hidden = false;
+      qrRemove.hidden = false;
+      syncBadge();
+    });
+
+    qrRemove.addEventListener('click', () => {
+      if (qrPreview.dataset.objectUrl) {
+        URL.revokeObjectURL(qrPreview.dataset.objectUrl);
+        delete qrPreview.dataset.objectUrl;
+      }
+      qrFileInput.value = '';
+      qrUrlInput.value = '';
+      syncQrPreview();
+      syncBadge();
+    });
+
+    syncQrPreview();
     syncBadge();
     paymentInput.addEventListener('input', syncBadge);
 
@@ -408,7 +544,13 @@
     remove.type = 'button';
     remove.className = 'btn btn-outline btn-sm package-remove';
     remove.textContent = 'Remove package';
-    remove.addEventListener('click', () => row.remove());
+    remove.addEventListener('click', () => {
+      if (qrPreview.dataset.objectUrl) {
+        URL.revokeObjectURL(qrPreview.dataset.objectUrl);
+        delete qrPreview.dataset.objectUrl;
+      }
+      row.remove();
+    });
     footer.append(linkBadge, remove);
     row.append(footer);
     packageList.append(row);
@@ -688,11 +830,11 @@
       if (settings.capacity_attendees === null) {
         capacitySummary.textContent = data.availability?.bookingOpen
           ? 'Capacity: Unlimited. Bookings are open.'
-          : 'Capacity: Unlimited. Sales are paused until the event is published and every active package has a hosted HTTPS payment link.';
+          : 'Capacity: Unlimited. Sales are paused until the event is published and every active package has a payment/UPI link or QR code.';
       } else if (data.availability) {
         capacitySummary.textContent = `Capacity: ${settings.capacity_attendees} attendees · ${data.availability.availableAttendees} places remain. Pending and approved bookings reserve places.`;
       } else {
-        capacitySummary.textContent = `Capacity: ${settings.capacity_attendees} attendees. Sales are paused unless the event is published with package payment links.`;
+        capacitySummary.textContent = `Capacity: ${settings.capacity_attendees} attendees. Sales are paused unless the event is published with package payment options.`;
       }
       renderPackageRows(data.packages || []);
 
@@ -1095,21 +1237,43 @@
     }
     const saveButton = document.getElementById('savePackagesButton');
     saveButton.disabled = true;
-    showMessage(adminMessage, 'Saving package details and payment links…');
+    showMessage(adminMessage, 'Uploading QR images and saving packages…');
     try {
-      const packages = Array.from(packageList.querySelectorAll('.admin-package-row'), (row) => ({
+      const rows = Array.from(packageList.querySelectorAll('.admin-package-row'));
+      for (const row of rows) {
+        const paymentUrl = row.querySelector('[data-package-field="paymentUrl"]').value.trim();
+        if (paymentUrl && !isValidPackagePaymentUrl(paymentUrl)) {
+          throw new Error('Payment link must be a valid https:// URL or upi://pay?pa=... link.');
+        }
+      }
+      for (const row of rows) {
+        const qrFileInput = row.querySelector('[data-package-field="paymentQrFile"]');
+        const qrUrlInput = row.querySelector('[data-package-field="paymentQrUrl"]');
+        const file = qrFileInput?.files?.[0];
+        if (!file) continue;
+        const upload = new FormData();
+        upload.set('action', 'uploadEventAsset');
+        upload.set('kind', 'package-qr');
+        upload.set('eventKey', selectedEventKey);
+        upload.set('asset', file);
+        const uploaded = await api('admin-bookings', { method: 'POST', body: upload });
+        qrUrlInput.value = uploaded.assetUrl;
+        qrFileInput.value = '';
+      }
+      const packages = rows.map((row) => ({
         key: row.querySelector('[data-package-field="key"]').value.trim(),
         name: row.querySelector('[data-package-field="name"]').value.trim(),
         price: Number(row.querySelector('[data-package-field="price"]').value),
         partySize: Number(row.querySelector('[data-package-field="partySize"]').value),
         paymentUrl: row.querySelector('[data-package-field="paymentUrl"]').value.trim(),
+        paymentQrUrl: row.querySelector('[data-package-field="paymentQrUrl"]').value.trim(),
       }));
       await api('admin-bookings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'savePackages', eventKey: selectedEventKey, packages }),
       });
-      showMessage(adminMessage, 'Ticket packages and payment links saved.');
+      showMessage(adminMessage, 'Ticket packages, payment links, and QR codes saved.');
       await loadDashboard();
     } catch (error) {
       showMessage(adminMessage, error instanceof Error ? error.message : 'Could not save ticket packages.', true);

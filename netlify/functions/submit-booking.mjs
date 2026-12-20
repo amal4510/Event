@@ -2,7 +2,14 @@ import crypto from 'node:crypto';
 import { ensureSchema } from './_shared/db.mjs';
 import { checkRateLimit, hashRateLimitIp } from './_shared/auth.mjs';
 import { deleteBlob, EVIDENCE_STORE, putBlob } from './_shared/blobs.mjs';
-import { getIstTodayIso, isValidEventKey, isValidPackageKey, jsonResponse } from './_shared/http.mjs';
+import {
+  getIstTodayIso,
+  isEventAssetUrl,
+  isSecurePaymentUrl,
+  isValidEventKey,
+  isValidPackageKey,
+  jsonResponse,
+} from './_shared/http.mjs';
 import { readEvidenceFile } from './_shared/uploads.mjs';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -115,16 +122,21 @@ export default async (request) => {
     }
 
     const pkgRows = await sql`
-      select package_key, price_inr, party_size, payment_url
+      select package_key, price_inr, party_size, payment_url, payment_qr_url
       from ticket_packages
       where event_key = ${eventKey}
         and package_key = ${packageKey}
         and is_active = true
-        and payment_url ~ '^https://[^[:space:]]+$'
       limit 1
     `;
     const pkg = pkgRows[0];
-    if (!pkg) {
+    const hasPaymentOption =
+      pkg &&
+      ((typeof pkg.payment_url === 'string' && isSecurePaymentUrl(pkg.payment_url)) ||
+        (typeof pkg.payment_qr_url === 'string' &&
+          pkg.payment_qr_url.length > 0 &&
+          isEventAssetUrl(pkg.payment_qr_url, eventKey)));
+    if (!pkg || !hasPaymentOption) {
       throw new Error('Ticket package is not available');
     }
 

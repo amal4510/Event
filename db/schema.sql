@@ -32,6 +32,7 @@ create table if not exists ticket_packages (
   price_inr integer not null check (price_inr > 0),
   party_size integer not null check (party_size in (1, 2)),
   payment_url text,
+  payment_qr_url text,
   is_active boolean not null default true,
   primary key (event_key, package_key)
 );
