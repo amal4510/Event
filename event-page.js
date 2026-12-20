@@ -1,5 +1,4 @@
 (() => {
-  const config = window.EVENT_SUPABASE_CONFIG;
   const query = new URLSearchParams(window.location.search);
   const eventKey = query.get('event') || '';
   const pageMessage = document.getElementById('eventPageMessage');
@@ -228,7 +227,10 @@
         ? 'Select a package to continue to its secure payment link.'
         : 'Ticket sales open when the event is published and secure payment links are configured for every package.';
     const poster = document.getElementById('eventPoster');
-    if (typeof event.ticketArtworkUrl === 'string' && event.ticketArtworkUrl.startsWith('https://')) {
+    if (
+      typeof event.ticketArtworkUrl === 'string' &&
+      (event.ticketArtworkUrl.startsWith('https://') || event.ticketArtworkUrl.startsWith('/api/asset?key='))
+    ) {
       poster.src = event.ticketArtworkUrl;
       poster.hidden = false;
     } else {
@@ -259,25 +261,17 @@
       pageMessage.textContent = 'The event link is invalid. Return to the upcoming events list and choose an event.';
       return;
     }
-    if (!config?.url || !config.anonKey) {
-      if (fallbackEvents[eventKey]) {
-        renderEvent(fallbackEvents[eventKey]);
-        return;
-      }
-      pageMessage.textContent = 'Event details are not available while the event service is being configured.';
-      return;
-    }
-
     try {
-      const response = await fetch(
-        `${config.url.replace(/\/$/, '')}/functions/v1/event-config?eventKey=${encodeURIComponent(eventKey)}`,
-        { headers: { apikey: config.anonKey } }
-      );
+      const response = await fetch(`/api/event-config?eventKey=${encodeURIComponent(eventKey)}`);
       const event = await response.json();
       if (!response.ok || !event) throw new Error(event.error || 'This event is not available.');
       renderEvent(event);
     } catch (error) {
       console.error('Event details failed to load:', error);
+      if (fallbackEvents[eventKey]) {
+        renderEvent(fallbackEvents[eventKey]);
+        return;
+      }
       pageMessage.textContent = error instanceof Error ? error.message : 'Event details could not be loaded.';
     }
   }
@@ -287,10 +281,6 @@
     bookingMessage.hidden = true;
     if (!bookingOpen || !selectedPackage || packageKeyInput.value !== selectedPackage.key) {
       showMessage('Choose a package and complete its payment before submitting your application.', true);
-      return;
-    }
-    if (!config?.url || !config.anonKey) {
-      showMessage('Online booking is not configured yet. Please contact the event organizer.', true);
       return;
     }
 
@@ -315,11 +305,8 @@
     bookingSubmit.disabled = true;
     bookingSubmit.textContent = 'Submitting securely…';
     try {
-      const response = await fetch(`${config.url.replace(/\/$/, '')}/functions/v1/submit-booking`, {
+      const response = await fetch('/api/submit-booking', {
         method: 'POST',
-        headers: {
-          apikey: config.anonKey,
-        },
         body: formData,
       });
       const result = await response.json();

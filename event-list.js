@@ -1,8 +1,7 @@
 (() => {
-  const config = window.EVENT_SUPABASE_CONFIG;
   const grid = document.getElementById('upcomingEventsGrid');
   const message = document.getElementById('upcomingEventsMessage');
-  if (!grid || !config?.url || !config.anonKey) return;
+  if (!grid) return;
 
   function formatEventDate(value) {
     const date = new Date(`${value}T00:00:00.000Z`);
@@ -48,10 +47,7 @@
 
   async function loadEvents() {
     try {
-      const response = await fetch(
-        `${config.url.replace(/\/$/, '')}/functions/v1/event-config`,
-        { headers: { apikey: config.anonKey } }
-      );
+      const response = await fetch('/api/event-config');
       const data = await response.json();
       if (!response.ok || !Array.isArray(data)) {
         throw new Error(data.error || 'Could not load upcoming events.');

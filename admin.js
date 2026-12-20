@@ -1,5 +1,4 @@
 (() => {
-  const config = window.EVENT_SUPABASE_CONFIG || {};
   const loginPanel = document.getElementById('adminLoginPanel');
   const dashboard = document.getElementById('adminDashboard');
   const loginForm = document.getElementById('adminLoginForm');
@@ -11,8 +10,7 @@
   const packageList = document.getElementById('adminPackageList');
   const eventSelect = document.getElementById('adminEventSelect');
   const scanResult = document.getElementById('scanResult');
-  let supabaseClient = null;
-  let currentSession = null;
+  let currentUser = null;
   let scanner = null;
   let bookingOffset = 0;
   let selectedEventKey = '';
@@ -93,9 +91,22 @@
     packages.forEach((ticketPackage) => addPackageRow(ticketPackage));
   }
 
+  async function signOutServer() {
+    try {
+      await fetch('/api/admin-auth', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'logout' }),
+      });
+    } catch {
+      // Clear local UI state even if network logout fails.
+    }
+  }
+
   async function resetToLogin(message, isError = false) {
     await stopScanner();
-    currentSession = null;
+    currentUser = null;
     selectedEventKey = '';
     bookingOffset = 0;
     bookingList.replaceChildren();
@@ -116,35 +127,16 @@
   }
 
   async function api(endpoint, options = {}) {
-    if (supabaseClient) {
-      const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
-      if (sessionError || !sessionData.session?.access_token) {
-        await resetToLogin('Your session expired. Please sign in again.', true);
-        const expired = new Error('Your session expired. Please sign in again.');
-        expired.status = 401;
-        throw expired;
-      }
-      currentSession = sessionData.session;
-    }
-    if (!currentSession?.access_token) {
-      const expired = new Error('Your session expired. Please sign in again.');
-      expired.status = 401;
-      throw expired;
-    }
-    const headers = new Headers(options.headers || {});
-    headers.set('apikey', config.anonKey);
-    headers.set('Authorization', `Bearer ${currentSession.access_token}`);
-    const response = await fetch(`${config.url.replace(/\/$/, '')}/functions/v1/${endpoint}`, {
+    const response = await fetch(`/api/${endpoint}`, {
+      credentials: 'same-origin',
       ...options,
-      headers,
     });
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       const error = new Error(data.error || data.message || 'The admin request failed.');
       error.status = response.status;
       if (response.status === 401 || response.status === 403) {
         if (!dashboard.hidden) {
-          await supabaseClient?.auth.signOut();
           await resetToLogin(error.message, true);
         }
       }
@@ -263,7 +255,7 @@
       const data = await api(`admin-bookings?offset=${offset}${eventQuery}`, { method: 'GET' });
       selectedEventKey = data.settings?.event_key || '';
       document.getElementById('adminIdentity').textContent =
-        `${currentSession.user.email} · ${data.adminRole}`;
+        `${currentUser?.email || 'admin'} · ${data.adminRole}`;
       const ownerCanEdit = data.adminRole === 'owner';
       settingsForm.closest('.admin-card').hidden = !ownerCanEdit;
       document.getElementById('packageSettingsCard').hidden = !ownerCanEdit;
@@ -338,8 +330,8 @@
     }
   }
 
-  async function beginAdminSession(session) {
-    currentSession = session;
+  async function beginAdminSession(user) {
+    currentUser = user;
     await loadDashboard(false, true);
     loginMessage.hidden = true;
     loginPanel.hidden = true;
@@ -481,63 +473,41 @@
     }
   }
 
-  if (!config.url || !config.anonKey || !window.supabase?.createClient) {
-    showMessage(loginMessage, 'Admin service is not configured. See the secure setup guide.', true);
-    document.getElementById('adminLoginButton').disabled = true;
-  } else {
-    supabaseClient = window.supabase.createClient(config.url, config.anonKey);
-    supabaseClient.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_OUT') {
-        void resetToLogin();
-        return;
+  fetch('/api/admin-auth', { credentials: 'same-origin' })
+    .then(async (response) => {
+      if (!response.ok) return;
+      const data = await response.json();
+      if (data?.user) {
+        await beginAdminSession(data.user);
       }
-      if ((event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') && session) {
-        currentSession = session;
-      }
+    })
+    .catch((error) => {
+      console.error('Could not check existing admin session:', error);
     });
-    supabaseClient.auth.getSession().then(({ data, error }) => {
-      if (error) {
-        showMessage(loginMessage, `Could not restore the admin session: ${error.message}`, true);
-        return;
-      }
-      if (data.session) {
-        void beginAdminSession(data.session).catch(async (sessionError) => {
-          await supabaseClient.auth.signOut();
-          await resetToLogin(
-            sessionError instanceof Error ? sessionError.message : 'Admin sign-in could not be completed.',
-            true
-          );
-        });
-      }
-    }).catch((error) => {
-      showMessage(
-        loginMessage,
-        error instanceof Error
-          ? `Could not restore the admin session: ${error.message}`
-          : 'Could not restore the admin session. Please sign in again.',
-        true
-      );
-    });
-  }
 
   loginForm.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (!supabaseClient) return;
     const button = document.getElementById('adminLoginButton');
     button.disabled = true;
+    loginMessage.hidden = true;
     try {
-      const { data, error } = await supabaseClient.auth.signInWithPassword({
-        email: document.getElementById('adminEmail').value.trim(),
-        password: document.getElementById('adminPassword').value,
+      const response = await fetch('/api/admin-auth', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'login',
+          email: document.getElementById('adminEmail').value.trim(),
+          password: document.getElementById('adminPassword').value,
+        }),
       });
-      if (error) throw new Error(error.message);
-      if (!data.session) throw new Error('Supabase did not return a signed-in session. Check the Auth configuration.');
-      await beginAdminSession(data.session);
-    } catch (error) {
-      if (currentSession) {
-        await supabaseClient.auth.signOut();
-        currentSession = null;
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.user) {
+        throw new Error(data.error || 'Sign-in failed.');
       }
+      await beginAdminSession(data.user);
+    } catch (error) {
+      currentUser = null;
       showMessage(loginMessage, error instanceof Error ? error.message : 'Sign-in failed.', true);
     } finally {
       button.disabled = false;
@@ -586,7 +556,7 @@
     showMessage(adminMessage, 'Enter the new event details, save, then add ticket packages and payment links.');
   });
   document.getElementById('adminSignOut').addEventListener('click', async () => {
-    await supabaseClient?.auth.signOut();
+    await signOutServer();
     await resetToLogin();
   });
   document.getElementById('startScanner').addEventListener('click', () => void startScanner());

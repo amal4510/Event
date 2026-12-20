@@ -83,7 +83,7 @@
       <section class="admin-card admin-login" id="adminLoginPanel">
         <span class="section-eyebrow">Authorized team only</span>
         <h1>Event Booking Admin</h1>
-        <p>Sign in with an invited Supabase account assigned the owner or staff role for this event.</p>
+        <p>Sign in with an authorized owner or staff account configured in Netlify DB.</p>
         <div class="admin-status" id="adminLoginMessage" role="alert" hidden></div>
         <form id="adminLoginForm">
           <div class="field">
@@ -222,9 +222,7 @@
       </section>
     </div>
   </main>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-  <script src="event-config.js"></script>
   <script src="admin.js"></script>
 </body>
 </html>

@@ -1,0 +1,437 @@
+import crypto from 'node:crypto';
+import { ensureSchema, getPublicEventConfig } from './_shared/db.mjs';
+import { authFailureStatus, requireEventAdmin } from './_shared/auth.mjs';
+import { ASSET_STORE, EVIDENCE_STORE, putBlob, TICKET_STORE } from './_shared/blobs.mjs';
+import {
+  formatPgDate,
+  isEventAssetUrl,
+  isIsoDate,
+  isSecurePaymentUrl,
+  isValidEventKey,
+  isValidPackageKey,
+  isValidUuid,
+  jsonResponse,
+} from './_shared/http.mjs';
+import { readImageFile } from './_shared/uploads.mjs';
+
+const BOOKING_PAGE_SIZE = 100;
+
+function fileUrl(bucket, key) {
+  if (!key) return null;
+  return `/api/admin-file?bucket=${encodeURIComponent(bucket)}&key=${encodeURIComponent(key)}`;
+}
+
+export default async (request) => {
+  if (request.method !== 'GET' && request.method !== 'POST') {
+    return jsonResponse({ error: 'Method not allowed' }, 405);
+  }
+
+  let sql;
+  let admin;
+  try {
+    sql = await ensureSchema();
+    admin = await requireEventAdmin(request, sql);
+  } catch (error) {
+    return jsonResponse(
+      { error: error instanceof Error ? error.message : 'Admin access required' },
+      authFailureStatus(error)
+    );
+  }
+
+  if (request.method === 'GET') {
+    const url = new URL(request.url);
+    const eventKey = url.searchParams.get('eventKey');
+    const offsetValue = Number(url.searchParams.get('offset') || '0');
+    if (!Number.isInteger(offsetValue) || offsetValue < 0) {
+      return jsonResponse({ error: 'Invalid booking page offset' }, 400);
+    }
+    if (eventKey && !isValidEventKey(eventKey)) {
+      return jsonResponse({ error: 'Invalid event selection' }, 400);
+    }
+
+    const eventsRaw = await sql`
+      select * from event_settings order by event_date asc
+    `;
+    const events = eventsRaw.map((event) => ({
+      ...event,
+      event_date: formatPgDate(event.event_date),
+    }));
+    const settings = eventKey
+      ? events.find((event) => event.event_key === eventKey) || null
+      : events[0] || null;
+    if (eventKey && !settings) {
+      return jsonResponse({ error: 'Event not found' }, 404);
+    }
+    if (!settings) {
+      return jsonResponse({
+        adminRole: admin.role,
+        events,
+        settings: null,
+        packages: [],
+        availability: null,
+        totals: { pending: 0, approved: 0, rejected: 0 },
+        bookings: [],
+        nextOffset: null,
+      });
+    }
+
+    const selectedEventKey = settings.event_key;
+    const [bookingsRaw, packages, availability, statusCounts] = await Promise.all([
+      sql`
+        select
+          b.id,
+          b.booking_reference,
+          b.customer_name,
+          b.customer_phone,
+          b.customer_email,
+          b.package_key,
+          b.quantity,
+          b.party_size,
+          b.attendee_count,
+          b.total_amount_inr,
+          b.identity_object_path,
+          b.payment_object_path,
+          b.status,
+          b.submitted_at,
+          b.notification_status,
+          p.display_name as package_display_name,
+          coalesce(
+            (
+              select json_agg(
+                json_build_object(
+                  'ticket_code', t.ticket_code,
+                  'status', t.status,
+                  'party_size', t.party_size,
+                  'ticket_pdf_path', t.ticket_pdf_path
+                )
+              )
+              from tickets t
+              where t.booking_id = b.id
+            ),
+            '[]'::json
+          ) as tickets
+        from bookings b
+        left join ticket_packages p
+          on p.event_key = b.event_key and p.package_key = b.package_key
+        where b.event_key = ${selectedEventKey}
+        order by b.submitted_at desc
+        limit ${BOOKING_PAGE_SIZE}
+        offset ${offsetValue}
+      `,
+      sql`
+        select *
+        from ticket_packages
+        where event_key = ${selectedEventKey}
+          and is_active = true
+        order by price_inr asc
+      `,
+      getPublicEventConfig(sql, selectedEventKey),
+      sql`
+        select
+          count(*) filter (where status = 'pending')::integer as pending,
+          count(*) filter (where status = 'approved')::integer as approved,
+          count(*) filter (where status = 'rejected')::integer as rejected
+        from bookings
+        where event_key = ${selectedEventKey}
+      `,
+    ]);
+
+    const totals = {
+      pending: Number(statusCounts[0]?.pending || 0),
+      approved: Number(statusCounts[0]?.approved || 0),
+      rejected: Number(statusCounts[0]?.rejected || 0),
+    };
+    const totalCount = totals.pending + totals.approved + totals.rejected;
+
+    const bookings = bookingsRaw.map((booking) => {
+      const tickets = Array.isArray(booking.tickets) ? booking.tickets : [];
+      return {
+        ...booking,
+        ticket_packages: { display_name: booking.package_display_name || booking.package_key },
+        tickets,
+        identityUrl: fileUrl(EVIDENCE_STORE, booking.identity_object_path),
+        paymentUrl: fileUrl(EVIDENCE_STORE, booking.payment_object_path),
+        ticketUrl: fileUrl(TICKET_STORE, tickets[0]?.ticket_pdf_path || null),
+      };
+    });
+
+    return jsonResponse({
+      adminRole: admin.role,
+      events,
+      settings,
+      packages,
+      availability,
+      totals,
+      bookings,
+      nextOffset: offsetValue + bookings.length < totalCount ? offsetValue + bookings.length : null,
+    });
+  }
+
+  const contentType = request.headers.get('content-type') || '';
+  if (contentType.includes('multipart/form-data')) {
+    if (admin.role !== 'owner') {
+      return jsonResponse({ error: 'Only the event owner can change event assets' }, 403);
+    }
+    let form;
+    try {
+      form = await request.formData();
+    } catch {
+      return jsonResponse({ error: 'Invalid event asset upload' }, 400);
+    }
+    const kind = String(form.get('kind') || '');
+    const eventKey = String(form.get('eventKey') || '');
+    const assetLabels = {
+      'brand-logo': 'Brand logo',
+      'ticket-artwork': 'Ticket artwork',
+    };
+    if (
+      form.get('action') !== 'uploadEventAsset' ||
+      !assetLabels[kind] ||
+      !isValidEventKey(eventKey)
+    ) {
+      return jsonResponse({ error: 'Unsupported admin action' }, 400);
+    }
+    try {
+      const image = await readImageFile(form.get('asset'), assetLabels[kind]);
+      const key = `${eventKey}/${kind}-${crypto.randomUUID()}.${image.extension}`;
+      await putBlob(ASSET_STORE, key, image.bytes, image.contentType);
+      return jsonResponse({ assetUrl: `/api/asset?key=${key}` });
+    } catch (error) {
+      return jsonResponse(
+        { error: error instanceof Error ? error.message : 'Event asset is invalid' },
+        400
+      );
+    }
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ error: 'Invalid admin request' }, 400);
+  }
+
+  if (body.action === 'reject') {
+    const bookingId = String(body.bookingId || '');
+    if (!isValidUuid(bookingId)) {
+      return jsonResponse({ error: 'Invalid booking ID' }, 400);
+    }
+    const reason =
+      typeof body.reason === 'string' && body.reason.trim()
+        ? body.reason.trim().slice(0, 500)
+        : 'Rejected by administrator';
+    const updated = await sql`
+      update bookings
+      set status = 'rejected',
+          rejection_reason = ${reason}
+      where id = ${bookingId}::uuid
+        and status = 'pending'
+      returning id
+    `;
+    if (!updated[0]) {
+      return jsonResponse({ error: 'Could not reject this booking' }, 409);
+    }
+    await sql`
+      insert into event_admin_audit (admin_user_id, action, booking_id, details)
+      values (${admin.id}::uuid, 'booking_rejected', ${bookingId}::uuid, ${JSON.stringify({ reason })}::jsonb)
+    `;
+    return jsonResponse({ status: 'rejected' });
+  }
+
+  if (body.action === 'saveEvent') {
+    if (admin.role !== 'owner') {
+      return jsonResponse({ error: 'Only the event owner can change event settings' }, 403);
+    }
+    const eventKey = typeof body.eventKey === 'string' ? body.eventKey.trim() : '';
+    const eventName = typeof body.eventName === 'string' ? body.eventName.trim() : '';
+    const eventDate = typeof body.eventDate === 'string' ? body.eventDate : '';
+    const venue = typeof body.venue === 'string' ? body.venue.trim() : '';
+    const description = typeof body.description === 'string' ? body.description.trim() : '';
+    const capacity = body.capacity === null || body.capacity === '' ? null : Number(body.capacity);
+    const bookingsEnabled = body.bookingsEnabled === true;
+    const isPublished = body.isPublished === true;
+    const brandLogoUrl = typeof body.brandLogoUrl === 'string' ? body.brandLogoUrl.trim() : '';
+    const ticketArtworkUrl =
+      typeof body.ticketArtworkUrl === 'string' ? body.ticketArtworkUrl.trim() : '';
+
+    if (
+      !isValidEventKey(eventKey) ||
+      eventName.length < 3 ||
+      eventName.length > 120 ||
+      !isIsoDate(eventDate) ||
+      venue.length < 2 ||
+      venue.length > 160 ||
+      description.length > 1000 ||
+      (capacity !== null && (!Number.isInteger(capacity) || capacity < 1))
+    ) {
+      return jsonResponse({ error: 'Check the event name, slug, date, venue, description and capacity' }, 400);
+    }
+    if (!isEventAssetUrl(brandLogoUrl, eventKey) || !isEventAssetUrl(ticketArtworkUrl, eventKey)) {
+      return jsonResponse({ error: 'Ticket artwork must use assets uploaded for this event' }, 400);
+    }
+
+    if (capacity !== null) {
+      const reservedRows = await sql`
+        select coalesce(sum(attendee_count), 0)::integer as reserved
+        from bookings
+        where event_key = ${eventKey}
+          and status in ('pending', 'approved')
+      `;
+      if (capacity < Number(reservedRows[0]?.reserved || 0)) {
+        return jsonResponse({ error: 'Capacity cannot be lower than already reserved attendee places' }, 400);
+      }
+    }
+
+    if (bookingsEnabled) {
+      const pkgRows = await sql`
+        select payment_url
+        from ticket_packages
+        where event_key = ${eventKey}
+          and is_active = true
+      `;
+      if (!pkgRows.length) {
+        return jsonResponse(
+          { error: 'Add at least one active package with a secure payment link before opening bookings' },
+          400
+        );
+      }
+      if (pkgRows.some((pkg) => !pkg.payment_url || !isSecurePaymentUrl(pkg.payment_url))) {
+        return jsonResponse(
+          { error: 'Every active package needs its own secure payment link before opening bookings' },
+          400
+        );
+      }
+    }
+
+    await sql`
+      insert into event_settings (
+        event_key,
+        event_name,
+        event_date,
+        venue,
+        description,
+        capacity_attendees,
+        bookings_enabled,
+        is_published,
+        brand_logo_url,
+        ticket_artwork_url,
+        updated_at
+      )
+      values (
+        ${eventKey},
+        ${eventName},
+        ${eventDate}::date,
+        ${venue},
+        ${description},
+        ${capacity},
+        ${bookingsEnabled},
+        ${isPublished},
+        ${brandLogoUrl || null},
+        ${ticketArtworkUrl || null},
+        now()
+      )
+      on conflict (event_key) do update
+      set event_name = excluded.event_name,
+          event_date = excluded.event_date,
+          venue = excluded.venue,
+          description = excluded.description,
+          capacity_attendees = excluded.capacity_attendees,
+          bookings_enabled = excluded.bookings_enabled,
+          is_published = excluded.is_published,
+          brand_logo_url = excluded.brand_logo_url,
+          ticket_artwork_url = excluded.ticket_artwork_url,
+          updated_at = now()
+    `;
+    return jsonResponse({ status: 'updated', eventKey });
+  }
+
+  if (body.action === 'savePackages') {
+    if (admin.role !== 'owner') {
+      return jsonResponse({ error: 'Only the event owner can edit ticket packages' }, 403);
+    }
+    const eventKey = typeof body.eventKey === 'string' ? body.eventKey.trim() : '';
+    const packages = body.packages;
+    if (!isValidEventKey(eventKey) || !Array.isArray(packages) || packages.length > 12) {
+      return jsonResponse({ error: 'Invalid event or package list' }, 400);
+    }
+
+    const eventExists = await sql`
+      select bookings_enabled from event_settings where event_key = ${eventKey} limit 1
+    `;
+    if (!eventExists[0]) {
+      return jsonResponse({ error: 'Event does not exist' }, 404);
+    }
+
+    const normalized = [];
+    const seenKeys = new Set();
+    for (const item of packages) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) {
+        return jsonResponse({ error: 'A ticket package has invalid details' }, 400);
+      }
+      const key = typeof item.key === 'string' ? item.key.trim() : '';
+      const name = typeof item.name === 'string' ? item.name.trim() : '';
+      const price = Number(item.price);
+      const partySize = Number(item.partySize);
+      const paymentUrl = typeof item.paymentUrl === 'string' ? item.paymentUrl.trim() : '';
+      if (
+        !isValidPackageKey(key) ||
+        seenKeys.has(key) ||
+        name.length < 2 ||
+        name.length > 100 ||
+        !Number.isInteger(price) ||
+        price < 1 ||
+        price > 10000000 ||
+        ![1, 2].includes(partySize) ||
+        (paymentUrl !== '' && !isSecurePaymentUrl(paymentUrl))
+      ) {
+        return jsonResponse(
+          { error: 'A package name, amount, party size or HTTPS payment URL is invalid' },
+          400
+        );
+      }
+      seenKeys.add(key);
+      normalized.push({ key, name, price, partySize, paymentUrl: paymentUrl || null });
+    }
+
+    if (
+      eventExists[0].bookings_enabled &&
+      (!normalized.length || normalized.some((pkg) => !pkg.paymentUrl))
+    ) {
+      return jsonResponse(
+        { error: 'Every active package needs its own secure payment link while bookings are open' },
+        400
+      );
+    }
+
+    await sql`update ticket_packages set is_active = false where event_key = ${eventKey}`;
+    for (const pkg of normalized) {
+      await sql`
+        insert into ticket_packages (
+          event_key, package_key, display_name, price_inr, party_size, payment_url, is_active
+        )
+        values (
+          ${eventKey},
+          ${pkg.key},
+          ${pkg.name},
+          ${pkg.price},
+          ${pkg.partySize},
+          ${pkg.paymentUrl},
+          true
+        )
+        on conflict (event_key, package_key) do update
+        set display_name = excluded.display_name,
+            price_inr = excluded.price_inr,
+            party_size = excluded.party_size,
+            payment_url = excluded.payment_url,
+            is_active = true
+      `;
+    }
+    return jsonResponse({ status: 'updated' });
+  }
+
+  return jsonResponse({ error: 'Unsupported admin action' }, 400);
+};
+
+export const config = {
+  path: '/api/admin-bookings',
+};
