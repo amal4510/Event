@@ -602,12 +602,249 @@
     .scan-result.accepted { background: #e1efdf; color: #24632a; border: 1px solid rgba(36, 99, 42, 0.25); }
     .scan-result.denied { background: #f9e8e6; color: #823229; border: 1px solid rgba(130, 50, 41, 0.28); }
 
+    /* Subtle delete button & confirmation modal */
+    .btn-danger-subtle {
+      border: 1px solid rgba(140, 47, 39, 0.35);
+      background: transparent;
+      color: #8c2f27;
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 0.36rem 0.72rem;
+      min-height: 36px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+    .btn-danger-subtle:hover {
+      background: #f9e8e6;
+      border-color: #8c2f27;
+      color: #6d1f19;
+    }
+    .booking-actions .btn-danger-subtle {
+      margin-right: auto;
+    }
+    .btn-danger {
+      border: 1px solid #8c2f27;
+      background: #8c2f27;
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 0.55rem 1.05rem;
+      min-height: 40px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 140ms ease, opacity 140ms ease;
+    }
+    .btn-danger:hover { background: #6d1f19; }
+    .btn-danger:disabled { opacity: 0.6; cursor: not-allowed; }
+    .admin-event-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.55rem;
+      margin-top: 0.25rem;
+    }
+    .admin-delete-link {
+      border: 0;
+      background: transparent;
+      padding: 0.1rem 0.25rem;
+      color: #8c2f27;
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      cursor: pointer;
+      opacity: 0.82;
+      transition: opacity 140ms ease;
+    }
+    .admin-delete-link:hover { opacity: 1; }
+    .admin-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      display: grid;
+      place-items: center;
+      padding: 1rem;
+      background: rgba(24, 14, 12, 0.55);
+      backdrop-filter: blur(3px);
+    }
+    .admin-modal {
+      width: min(460px, 100%);
+      padding: 1.5rem;
+      border: 1px solid rgba(140, 47, 39, 0.28);
+      border-radius: 18px;
+      background: var(--bg-card);
+      box-shadow: 0 22px 54px rgba(24, 14, 12, 0.28);
+    }
+    .admin-modal-eyebrow {
+      display: inline-block;
+      margin-bottom: 0.35rem;
+      padding: 0.18rem 0.55rem;
+      border-radius: 999px;
+      background: #f9e8e6;
+      color: #8c2f27;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .admin-modal h3 {
+      margin: 0 0 0.55rem;
+      color: var(--primary-dark);
+      font-family: var(--font-serif);
+      font-size: 1.55rem;
+      line-height: 1.2;
+    }
+    .admin-modal p {
+      margin: 0 0 0.75rem;
+      color: var(--text-muted);
+      font-size: 0.87rem;
+      line-height: 1.5;
+    }
+    .admin-modal-warning {
+      margin: 0 0 1.15rem;
+      padding: 0.75rem 0.9rem;
+      border: 1px solid rgba(140, 47, 39, 0.22);
+      border-radius: 12px;
+      background: #f9e8e6;
+      color: #72241d;
+      font-size: 0.82rem;
+      font-weight: 600;
+      line-height: 1.45;
+    }
+    .admin-modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 0.6rem;
+    }
+
+    /* Entry list tab */
+    .entry-status-banner {
+      margin: 0 0 1rem;
+      padding: 0.7rem 0.95rem;
+      border: 1px solid var(--border-primary);
+      border-radius: 12px;
+      background: var(--bg);
+      color: var(--primary-dark);
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    .entry-status-banner.is-live {
+      border-color: rgba(36, 99, 42, 0.28);
+      background: #e9f4e8;
+      color: #215927;
+    }
+    .entry-status-banner.is-past {
+      border-color: rgba(100, 30, 50, 0.22);
+      background: rgba(100, 30, 50, 0.06);
+      color: var(--primary-dark);
+    }
+    .entry-summary-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+    .entry-stat {
+      padding: 0.8rem 1rem;
+      border: 1px solid var(--border-primary);
+      border-radius: 12px;
+      background: var(--bg);
+    }
+    .entry-stat strong {
+      display: block;
+      color: var(--primary-dark);
+      font-family: var(--font-serif);
+      font-size: 1.65rem;
+      line-height: 1.05;
+    }
+    .entry-stat span {
+      display: block;
+      margin-top: 0.22rem;
+      color: var(--text-muted);
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
+    .entry-stat.is-done strong { color: #24632a; }
+    .entry-stat.is-pending strong { color: #9a6000; }
+    .entry-list { display: grid; gap: 0.7rem; }
+    .entry-card {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0.85rem 1.15rem;
+      padding: 0.9rem 1.05rem;
+      border: 1px solid var(--border-primary);
+      border-radius: 13px;
+      background: var(--bg);
+      transition: border-color 140ms ease;
+    }
+    .entry-card:hover { border-color: var(--border-primary-strong); }
+    .entry-card.is-done { border-left: 4px solid #24632a; }
+    .entry-card.is-pending { border-left: 4px solid #c27c0e; }
+    .entry-guest-name {
+      margin: 0;
+      color: var(--primary-dark);
+      font-size: 0.98rem;
+      font-weight: 700;
+    }
+    .entry-guest-meta {
+      margin: 0.18rem 0 0;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      overflow-wrap: anywhere;
+    }
+    .entry-ticket-meta {
+      display: grid;
+      gap: 0.18rem;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      overflow-wrap: anywhere;
+    }
+    .entry-ticket-meta strong { color: var(--text); font-weight: 600; }
+    .entry-state-col {
+      display: grid;
+      justify-items: end;
+      gap: 0.25rem;
+      text-align: right;
+    }
+    .entry-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.24rem 0.68rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .entry-badge.is-done { background: #e1efdf; color: #24632a; }
+    .entry-badge.is-pending { background: rgba(154, 96, 0, 0.13); color: #8a5500; }
+    .entry-time {
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      white-space: nowrap;
+    }
+    .admin-tab-badge.is-entry {
+      background: rgba(36, 99, 42, 0.14);
+      color: #24632a;
+    }
+    .admin-tab.is-active .admin-tab-badge.is-entry {
+      background: rgba(255, 255, 255, 0.22);
+      color: var(--cream);
+    }
+
     @media (max-width: 960px) {
       .admin-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .admin-kpi-summary { grid-column: 1 / -1; }
       .admin-package-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .scanner-layout { grid-template-columns: 1fr; }
       .booking-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .entry-card { grid-template-columns: minmax(0, 1fr) auto; }
+      .entry-ticket-meta { grid-column: 1 / -1; order: 3; }
     }
     @media (max-width: 680px) {
       .admin-page { padding-top: 0.85rem; }
@@ -619,13 +856,17 @@
       .admin-form-grid,
       .admin-switches-grid,
       .admin-package-row,
-      .booking-details { grid-template-columns: 1fr; }
+      .booking-details,
+      .entry-summary-strip { grid-template-columns: 1fr; }
+      .entry-card { grid-template-columns: 1fr; }
+      .entry-state-col { justify-items: start; text-align: left; }
       .admin-kpi-grid { gap: 0.55rem; }
       .admin-kpi-card { padding: 0.7rem 0.75rem; }
       .admin-kpi-card strong { font-size: 1.55rem; }
       .booking-search { width: 100%; }
       .booking-actions { justify-content: stretch; }
       .booking-actions .btn { flex: 1 1 auto; }
+      .booking-actions .btn-danger-subtle { margin-right: 0; flex: 1 1 auto; }
     }
   </style>
 </head>
@@ -668,6 +909,7 @@
               <div class="admin-topbar-sub">
                 <span class="admin-identity-pill" id="adminIdentity"></span>
                 <a class="admin-login-back" id="viewLiveEventLink" href="index.html" target="_blank" rel="noopener noreferrer" style="margin:0;">View live page ↗</a>
+                <button type="button" class="admin-delete-link" id="deleteEventButton" hidden>Delete event</button>
               </div>
             </div>
           </div>
@@ -711,6 +953,10 @@
             <span>Bookings</span>
             <span class="admin-tab-badge" id="pendingTabBadge">0</span>
           </button>
+          <button type="button" class="admin-tab" role="tab" id="tabBtnEntries" data-tab="entries" aria-selected="false" aria-controls="tabEntries">
+            <span>Entry List</span>
+            <span class="admin-tab-badge is-entry" id="entryTabBadge">0/0</span>
+          </button>
           <button type="button" class="admin-tab" role="tab" id="tabBtnScanner" data-tab="scanner" aria-selected="false" aria-controls="tabScanner">
             <span>Gate Scanner</span>
           </button>
@@ -745,7 +991,46 @@
           <button type="button" class="btn btn-outline btn-full" id="loadOlderBookings" style="margin-top: 1rem;" hidden>Load older bookings</button>
         </section>
 
-        <!-- Tab 2: Gate Scanner -->
+        <!-- Tab 2: Approved Guest Entry List -->
+        <section class="admin-card" id="tabEntries" role="tabpanel" aria-labelledby="tabBtnEntries" hidden>
+          <div class="admin-panel-head">
+            <div>
+              <h2>Approved Guest Entry List</h2>
+              <p>Track all approved ticket holders for this event and filter by gate check-in status.</p>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" id="refreshEntryList">Refresh list</button>
+          </div>
+
+          <p class="entry-status-banner" id="entryEventStatusBanner" hidden></p>
+
+          <div class="entry-summary-strip" aria-label="Entry check-in summary">
+            <div class="entry-stat">
+              <strong id="entryApprovedCount">0</strong>
+              <span id="entryApprovedMeta">0 attendee(s) approved</span>
+            </div>
+            <div class="entry-stat is-done">
+              <strong id="entryDoneCount">0</strong>
+              <span id="entryDoneMeta">0 attendee(s) entry done</span>
+            </div>
+            <div class="entry-stat is-pending">
+              <strong id="entryPendingCount">0</strong>
+              <span id="entryPendingMeta">0 attendee(s) not done</span>
+            </div>
+          </div>
+
+          <div class="booking-toolbar">
+            <div class="booking-filter-group" role="group" aria-label="Filter approved guests by entry status">
+              <button type="button" class="booking-filter-btn entry-filter-btn is-active" data-entry-filter="all">All</button>
+              <button type="button" class="booking-filter-btn entry-filter-btn" data-entry-filter="done">Entry done</button>
+              <button type="button" class="booking-filter-btn entry-filter-btn" data-entry-filter="not_done">Not done</button>
+            </div>
+            <input type="search" class="booking-search" id="entrySearch" placeholder="Search name, phone, ref, or ticket code…" aria-label="Search approved guests" />
+          </div>
+
+          <div class="entry-list" id="entryList" aria-live="polite"></div>
+        </section>
+
+        <!-- Tab 3: Gate Scanner -->
         <section class="admin-card" id="tabScanner" role="tabpanel" aria-labelledby="tabBtnScanner" hidden>
           <div class="admin-panel-head">
             <div>
@@ -867,6 +1152,23 @@
       </section>
     </div>
   </main>
+
+  <!-- Delete Event Confirmation Modal -->
+  <div class="admin-modal-backdrop" id="deleteEventModal" role="dialog" aria-modal="true" aria-labelledby="deleteEventModalTitle" aria-describedby="deleteEventModalWarning" hidden>
+    <div class="admin-modal">
+      <span class="admin-modal-eyebrow">Warning</span>
+      <h3 id="deleteEventModalTitle">Delete this event?</h3>
+      <p id="deleteEventModalMeta"></p>
+      <div class="admin-modal-warning" id="deleteEventModalWarning">
+        Deleting this event will permanently remove all its ticket packages, bookings, issued QR tickets, and uploaded images. This action cannot be undone.
+      </div>
+      <div class="admin-modal-actions">
+        <button type="button" class="btn btn-outline" id="cancelDeleteEvent">Cancel</button>
+        <button type="button" class="btn-danger" id="confirmDeleteEvent">Delete event</button>
+      </div>
+    </div>
+  </div>
+
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="admin.js"></script>
 </body>

@@ -5,6 +5,16 @@
   const loginMessage = document.getElementById('adminLoginMessage');
   const adminMessage = document.getElementById('adminMessage');
   const bookingList = document.getElementById('bookingList');
+  const entryList = document.getElementById('entryList');
+  const entrySearch = document.getElementById('entrySearch');
+  const entryEventStatusBanner = document.getElementById('entryEventStatusBanner');
+  const deleteEventButton = document.getElementById('deleteEventButton');
+  const deleteEventModal = document.getElementById('deleteEventModal');
+  const deleteEventModalTitle = document.getElementById('deleteEventModalTitle');
+  const deleteEventModalMeta = document.getElementById('deleteEventModalMeta');
+  const deleteEventModalWarning = document.getElementById('deleteEventModalWarning');
+  const cancelDeleteEvent = document.getElementById('cancelDeleteEvent');
+  const confirmDeleteEvent = document.getElementById('confirmDeleteEvent');
   const settingsForm = document.getElementById('eventSettingsForm');
   const packagesForm = document.getElementById('packagesForm');
   const packageList = document.getElementById('adminPackageList');
@@ -15,6 +25,7 @@
   const tabButtons = Array.from(document.querySelectorAll('.admin-tab'));
   const tabPanels = {
     bookings: document.getElementById('tabBookings'),
+    entries: document.getElementById('tabEntries'),
     scanner: document.getElementById('tabScanner'),
     event: document.getElementById('tabEvent'),
     packages: document.getElementById('tabPackages'),
@@ -23,9 +34,16 @@
   let scanner = null;
   let bookingOffset = 0;
   let selectedEventKey = '';
+  let currentSettings = null;
+  let currentTotals = { pending: 0, approved: 0, rejected: 0 };
+  let currentAdminRole = '';
+  let pendingDelete = null;
+  let isDeletingEvent = false;
   let activeTab = 'bookings';
   let loadedBookings = [];
+  let loadedEntries = [];
   let statusFilter = 'all';
+  let entryFilter = 'all';
 
   function switchTab(nextTab) {
     if (!tabPanels[nextTab]) return;
@@ -69,6 +87,248 @@
       return;
     }
     filtered.forEach((booking) => bookingList.append(buildBookingCard(booking)));
+  }
+
+  function updateEntrySummary(summary = {}) {
+    const totalTickets = Number(summary.totalTickets || 0);
+    const doneTickets = Number(summary.doneTickets || 0);
+    const pendingTickets = Number(summary.pendingTickets || 0);
+    const totalAttendees = Number(summary.totalAttendees || 0);
+    const doneAttendees = Number(summary.doneAttendees || 0);
+    const pendingAttendees = Number(summary.pendingAttendees || 0);
+
+    document.getElementById('entryTabBadge').textContent = `${doneTickets}/${totalTickets}`;
+    document.getElementById('entryApprovedCount').textContent = String(totalTickets);
+    document.getElementById('entryApprovedMeta').textContent =
+      `${totalAttendees} attendee(s) approved`;
+    document.getElementById('entryDoneCount').textContent = String(doneTickets);
+    document.getElementById('entryDoneMeta').textContent =
+      `${doneAttendees} attendee(s) entry done`;
+    document.getElementById('entryPendingCount').textContent = String(pendingTickets);
+    document.getElementById('entryPendingMeta').textContent =
+      `${pendingAttendees} attendee(s) not done`;
+  }
+
+  function updateEntryEventBanner(settings, istToday) {
+    if (!entryEventStatusBanner) return;
+    if (!settings) {
+      entryEventStatusBanner.hidden = true;
+      return;
+    }
+    entryEventStatusBanner.hidden = false;
+    entryEventStatusBanner.classList.remove('is-live', 'is-past');
+    if (istToday && settings.event_date === istToday) {
+      entryEventStatusBanner.textContent =
+        'Event is live today — approved guests move from "Not done" to "Entry done" as tickets are scanned.';
+      entryEventStatusBanner.classList.add('is-live');
+    } else if (istToday && settings.event_date < istToday) {
+      entryEventStatusBanner.textContent =
+        `Event date (${settings.event_date}) has passed — showing final recorded entry status.`;
+      entryEventStatusBanner.classList.add('is-past');
+    } else {
+      entryEventStatusBanner.textContent =
+        `Event scheduled for ${settings.event_date} — all approved guests appear below and update live once gate check-in starts.`;
+    }
+  }
+
+  function buildEntryCard(entry) {
+    const isDone = entry.ticket_status === 'used';
+    const card = document.createElement('article');
+    card.className = `entry-card ${isDone ? 'is-done' : 'is-pending'}`;
+
+    const guestCol = document.createElement('div');
+    guestCol.append(
+      makeTextElement('h3', entry.customer_name || 'Guest', 'entry-guest-name'),
+      makeTextElement(
+        'p',
+        [entry.customer_phone, entry.customer_email].filter(Boolean).join(' · '),
+        'entry-guest-meta'
+      )
+    );
+
+    const ticketCol = document.createElement('div');
+    ticketCol.className = 'entry-ticket-meta';
+    const codeLine = document.createElement('span');
+    codeLine.append(
+      document.createTextNode('Ticket: '),
+      makeTextElement('strong', entry.ticket_code || '—')
+    );
+    const pkgLine = document.createElement('span');
+    const admitsLabel = entry.party_size === 1 ? '1 person' : `${entry.party_size} people`;
+    pkgLine.append(
+      document.createTextNode(`${entry.package_name || entry.package_key} · ${admitsLabel} · `),
+      makeTextElement('strong', entry.booking_reference || '—')
+    );
+    ticketCol.append(codeLine, pkgLine);
+
+    const stateCol = document.createElement('div');
+    stateCol.className = 'entry-state-col';
+    stateCol.append(
+      makeTextElement(
+        'span',
+        isDone ? 'Entry done' : 'Not done',
+        `entry-badge ${isDone ? 'is-done' : 'is-pending'}`
+      )
+    );
+    if (isDone && entry.used_at) {
+      const scanTime = new Date(entry.used_at).toLocaleString();
+      stateCol.append(
+        makeTextElement(
+          'span',
+          entry.used_by_email ? `${scanTime} · ${entry.used_by_email}` : scanTime,
+          'entry-time'
+        )
+      );
+    } else {
+      stateCol.append(makeTextElement('span', 'Awaiting gate scan', 'entry-time'));
+    }
+
+    card.append(guestCol, ticketCol, stateCol);
+    return card;
+  }
+
+  function applyEntryFilters() {
+    if (!entryList) return;
+    const query = (entrySearch?.value || '').trim().toLowerCase();
+    const filtered = loadedEntries.filter((entry) => {
+      if (entryFilter === 'done' && entry.ticket_status !== 'used') return false;
+      if (entryFilter === 'not_done' && entry.ticket_status !== 'valid') return false;
+      if (!query) return true;
+      const haystack = [
+        entry.customer_name,
+        entry.customer_phone,
+        entry.customer_email,
+        entry.booking_reference,
+        entry.ticket_code,
+        entry.package_name,
+        entry.package_key,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(query);
+    });
+    entryList.replaceChildren();
+    if (!filtered.length) {
+      const emptyText = loadedEntries.length
+        ? 'No approved guests match your current entry filter or search.'
+        : 'No approved guests with issued tickets yet for this event.';
+      entryList.append(makeTextElement('p', emptyText, 'booking-empty'));
+      return;
+    }
+    filtered.forEach((entry) => entryList.append(buildEntryCard(entry)));
+  }
+
+  function openDeleteEventModal() {
+    if (!currentSettings || !selectedEventKey) return;
+    pendingDelete = { type: 'event' };
+    deleteEventModalTitle.textContent = `Delete "${currentSettings.event_name}"?`;
+    deleteEventModalMeta.textContent =
+      `Event slug: ${currentSettings.event_key} · Date: ${currentSettings.event_date}`;
+    const totalBookings =
+      Number(currentTotals.pending || 0) +
+      Number(currentTotals.approved || 0) +
+      Number(currentTotals.rejected || 0);
+    deleteEventModalWarning.textContent = totalBookings > 0
+      ? `This event has ${totalBookings} booking(s) (${currentTotals.pending} pending, ${currentTotals.approved} approved, ${currentTotals.rejected} rejected). Deleting it will permanently remove all packages, bookings, issued QR tickets, and uploaded images. This cannot be undone.`
+      : 'Deleting this event will permanently remove all its ticket packages and uploaded images. This cannot be undone.';
+    confirmDeleteEvent.disabled = false;
+    confirmDeleteEvent.textContent = 'Delete event';
+    cancelDeleteEvent.disabled = false;
+    deleteEventModal.hidden = false;
+    cancelDeleteEvent.focus();
+  }
+
+  function openDeleteBookingModal(booking) {
+    if (!booking?.id) return;
+    pendingDelete = { type: 'booking', booking };
+    deleteEventModalTitle.textContent = `Delete booking "${booking.booking_reference}"?`;
+    deleteEventModalMeta.textContent =
+      `Customer: ${booking.customer_name || 'Guest'} · Status: ${String(booking.status || '').toUpperCase()} · ₹${Number(booking.total_amount_inr || 0).toLocaleString('en-IN')}`;
+    const ticketCount = Array.isArray(booking.tickets) ? booking.tickets.length : 0;
+    deleteEventModalWarning.textContent = ticketCount > 0
+      ? `This will permanently delete the booking, its payment screenshot, and ${ticketCount} issued QR ticket(s). Those tickets will immediately stop working at the gate. This cannot be undone.`
+      : 'This will permanently delete this booking and its payment screenshot. This cannot be undone.';
+    confirmDeleteEvent.disabled = false;
+    confirmDeleteEvent.textContent = 'Delete booking';
+    cancelDeleteEvent.disabled = false;
+    deleteEventModal.hidden = false;
+    cancelDeleteEvent.focus();
+  }
+
+  function closeDeleteEventModal(force = false) {
+    if (isDeletingEvent && !force) return;
+    pendingDelete = null;
+    deleteEventModal.hidden = true;
+  }
+
+  async function executeDeleteEvent() {
+    if (!pendingDelete || isDeletingEvent) return;
+    const target = pendingDelete;
+    isDeletingEvent = true;
+    confirmDeleteEvent.disabled = true;
+    cancelDeleteEvent.disabled = true;
+    confirmDeleteEvent.textContent = 'Deleting…';
+    try {
+      if (target.type === 'booking') {
+        const booking = target.booking;
+        await api('admin-bookings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'deleteBooking', bookingId: booking.id }),
+        });
+        closeDeleteEventModal(true);
+        await loadDashboard();
+        showMessage(adminMessage, `Deleted booking ${booking.booking_reference}.`);
+        return;
+      }
+
+      if (!selectedEventKey) {
+        closeDeleteEventModal(true);
+        return;
+      }
+      const deletedKey = selectedEventKey;
+      const deletedName = currentSettings?.event_name || deletedKey;
+      await api('admin-bookings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'deleteEvent', eventKey: deletedKey }),
+      });
+      closeDeleteEventModal(true);
+      selectedEventKey = '';
+      currentSettings = null;
+      bookingOffset = 0;
+      loadedBookings = [];
+      loadedEntries = [];
+      await loadDashboard();
+      if (!currentSettings) {
+        bookingList.replaceChildren(makeTextElement('p', 'No events yet. Click "+ New event" to create one.', 'booking-empty'));
+        entryList?.replaceChildren(makeTextElement('p', 'No events yet.', 'booking-empty'));
+        document.getElementById('capacitySummary').textContent = 'No events configured yet.';
+        document.getElementById('pendingTotal').textContent = '0';
+        document.getElementById('pendingTabBadge').textContent = '0';
+        document.getElementById('approvedTotal').textContent = '0';
+        document.getElementById('rejectedTotal').textContent = '0';
+        updateEntrySummary({});
+        updateEntryEventBanner(null, '');
+        packageList.replaceChildren();
+        eventSelect.disabled = true;
+        if (viewLiveEventLink) viewLiveEventLink.href = 'index.html';
+      }
+      showMessage(adminMessage, `Deleted event "${deletedName}".`);
+    } catch (error) {
+      closeDeleteEventModal(true);
+      showMessage(
+        adminMessage,
+        error instanceof Error ? error.message : 'Could not complete deletion.',
+        true
+      );
+    } finally {
+      isDeletingEvent = false;
+      confirmDeleteEvent.disabled = false;
+      cancelDeleteEvent.disabled = false;
+      confirmDeleteEvent.textContent = target.type === 'booking' ? 'Delete booking' : 'Delete event';
+    }
   }
 
   function showMessage(element, message, isError = false) {
@@ -174,18 +434,32 @@
 
   async function resetToLogin(message, isError = false) {
     await stopScanner();
+    closeDeleteEventModal(true);
     currentUser = null;
     selectedEventKey = '';
+    currentSettings = null;
+    currentTotals = { pending: 0, approved: 0, rejected: 0 };
+    currentAdminRole = '';
     bookingOffset = 0;
     loadedBookings = [];
+    loadedEntries = [];
     statusFilter = 'all';
+    entryFilter = 'all';
     if (bookingSearch) bookingSearch.value = '';
-    document.querySelectorAll('.booking-filter-btn').forEach((btn) => {
+    if (entrySearch) entrySearch.value = '';
+    document.querySelectorAll('.booking-filter-btn:not(.entry-filter-btn)').forEach((btn) => {
       btn.classList.toggle('is-active', btn.dataset.statusFilter === 'all');
     });
+    document.querySelectorAll('.entry-filter-btn').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.entryFilter === 'all');
+    });
     document.getElementById('pendingTabBadge').textContent = '0';
+    updateEntrySummary({});
+    updateEntryEventBanner(null, '');
+    if (deleteEventButton) deleteEventButton.hidden = true;
     switchTab('bookings');
     bookingList.replaceChildren();
+    entryList?.replaceChildren();
     packageList.replaceChildren();
     eventSelect.replaceChildren();
     scanResult.hidden = true;
@@ -305,6 +579,14 @@
 
     const actions = document.createElement('div');
     actions.className = 'booking-actions';
+    if (currentAdminRole === 'owner') {
+      const removeBooking = document.createElement('button');
+      removeBooking.type = 'button';
+      removeBooking.className = 'btn-danger-subtle';
+      removeBooking.textContent = 'Delete booking';
+      removeBooking.addEventListener('click', () => openDeleteBookingModal(booking));
+      actions.append(removeBooking);
+    }
     if (booking.status === 'pending') {
       const approve = document.createElement('button');
       approve.type = 'button';
@@ -331,14 +613,17 @@
     return card;
   }
 
-  async function loadDashboard(append = false, throwOnError = false) {
-    showMessage(adminMessage, 'Loading booking records…');
+  async function loadDashboard(append = false, throwOnError = false, silent = false) {
+    if (!silent) showMessage(adminMessage, 'Loading booking records…');
     try {
       const offset = append ? bookingOffset : 0;
       const eventQuery = selectedEventKey
         ? `&eventKey=${encodeURIComponent(selectedEventKey)}`
         : '';
       const data = await api(`admin-bookings?offset=${offset}${eventQuery}`, { method: 'GET' });
+      currentSettings = data.settings || null;
+      currentTotals = data.totals || { pending: 0, approved: 0, rejected: 0 };
+      currentAdminRole = data.adminRole || '';
       selectedEventKey = data.settings?.event_key || '';
       document.getElementById('adminIdentity').textContent =
         `${currentUser?.email || 'admin'} · ${data.adminRole}`;
@@ -349,6 +634,7 @@
         switchTab('bookings');
       }
       document.getElementById('newEventButton').hidden = !ownerCanEdit;
+      if (deleteEventButton) deleteEventButton.hidden = !ownerCanEdit || !data.settings;
       document.getElementById('addPackageButton').disabled = !ownerCanEdit || !data.settings;
       document.getElementById('savePackagesButton').disabled = !ownerCanEdit || !data.settings;
       if (viewLiveEventLink) {
@@ -368,7 +654,11 @@
       document.getElementById('adminEventTitle').textContent =
         data.settings?.event_name || 'Create event details';
       if (!data.settings) {
-        adminMessage.hidden = true;
+        updateEntrySummary({});
+        updateEntryEventBanner(null, '');
+        loadedEntries = [];
+        applyEntryFilters();
+        if (!silent) adminMessage.hidden = true;
         return;
       }
       document.getElementById('pendingTotal').textContent = String(data.totals.pending);
@@ -408,9 +698,13 @@
 
       loadedBookings = append ? [...loadedBookings, ...(data.bookings || [])] : [...(data.bookings || [])];
       applyBookingFilters();
+      loadedEntries = Array.isArray(data.entryList) ? data.entryList : [];
+      updateEntrySummary(data.entrySummary || {});
+      updateEntryEventBanner(settings, data.istToday || '');
+      applyEntryFilters();
       bookingOffset = data.nextOffset ?? 0;
       document.getElementById('loadOlderBookings').hidden = data.nextOffset === null;
-      adminMessage.hidden = true;
+      if (!silent) adminMessage.hidden = true;
     } catch (error) {
       if (throwOnError) throw error;
       showMessage(
@@ -504,9 +798,11 @@
           `VALID · Entry permitted for ${result.partySize} attendee(s) · ${result.customerName} · ${result.ticketCode}`
         );
         scanResult.className = 'scan-result accepted';
+        void loadDashboard(false, false, true);
       } else if (result.result === 'already_used') {
         showMessage(scanResult, `ALREADY USED · ${result.ticketCode} was scanned previously.`);
         scanResult.className = 'scan-result denied';
+        void loadDashboard(false, false, true);
       } else if (result.result === 'event_not_today') {
         showMessage(scanResult, 'TICKET SCANNING IS ONLY OPEN ON THE EVENT DATE.');
         scanResult.className = 'scan-result denied';
@@ -614,6 +910,9 @@
   });
   document.getElementById('newEventButton').addEventListener('click', () => {
     selectedEventKey = '';
+    currentSettings = null;
+    currentTotals = { pending: 0, approved: 0, rejected: 0 };
+    if (deleteEventButton) deleteEventButton.hidden = true;
     eventSelect.value = '';
     eventSelect.disabled = true;
     settingsForm.reset();
@@ -644,7 +943,11 @@
       'Save the event details before adding package payment links.';
     document.getElementById('adminEventTitle').textContent = 'Create event details';
     loadedBookings = [];
+    loadedEntries = [];
     bookingList.replaceChildren(makeTextElement('p', 'Save the event details to view its bookings.', 'booking-empty'));
+    entryList?.replaceChildren(makeTextElement('p', 'Save the event details to view its entry list.', 'booking-empty'));
+    updateEntrySummary({});
+    updateEntryEventBanner(null, '');
     document.getElementById('loadOlderBookings').hidden = true;
     switchTab('event');
     showMessage(adminMessage, 'Enter the new event details, save, then add ticket packages and payment links.');
@@ -656,16 +959,38 @@
   tabButtons.forEach((button) => {
     button.addEventListener('click', () => switchTab(button.dataset.tab));
   });
-  document.querySelectorAll('.booking-filter-btn').forEach((button) => {
+  document.querySelectorAll('.booking-filter-btn:not(.entry-filter-btn)').forEach((button) => {
     button.addEventListener('click', () => {
       statusFilter = button.dataset.statusFilter || 'all';
-      document.querySelectorAll('.booking-filter-btn').forEach((btn) => {
+      document.querySelectorAll('.booking-filter-btn:not(.entry-filter-btn)').forEach((btn) => {
         btn.classList.toggle('is-active', btn === button);
       });
       applyBookingFilters();
     });
   });
+  document.querySelectorAll('.entry-filter-btn').forEach((button) => {
+    button.addEventListener('click', () => {
+      entryFilter = button.dataset.entryFilter || 'all';
+      document.querySelectorAll('.entry-filter-btn').forEach((btn) => {
+        btn.classList.toggle('is-active', btn === button);
+      });
+      applyEntryFilters();
+    });
+  });
   bookingSearch?.addEventListener('input', applyBookingFilters);
+  entrySearch?.addEventListener('input', applyEntryFilters);
+  document.getElementById('refreshEntryList')?.addEventListener('click', () => void loadDashboard());
+  deleteEventButton?.addEventListener('click', openDeleteEventModal);
+  cancelDeleteEvent?.addEventListener('click', () => closeDeleteEventModal());
+  confirmDeleteEvent?.addEventListener('click', () => void executeDeleteEvent());
+  deleteEventModal?.addEventListener('click', (event) => {
+    if (event.target === deleteEventModal) closeDeleteEventModal();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && deleteEventModal && !deleteEventModal.hidden) {
+      closeDeleteEventModal();
+    }
+  });
   document.getElementById('startScanner').addEventListener('click', () => {
     if (scanner) {
       void stopScanner();

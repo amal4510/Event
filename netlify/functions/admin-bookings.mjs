@@ -1,9 +1,10 @@
 import crypto from 'node:crypto';
 import { ensureSchema, getPublicEventConfig } from './_shared/db.mjs';
 import { authFailureStatus, requireEventAdmin } from './_shared/auth.mjs';
-import { ASSET_STORE, EVIDENCE_STORE, putBlob, TICKET_STORE } from './_shared/blobs.mjs';
+import { ASSET_STORE, deleteBlobs, EVIDENCE_STORE, putBlob, TICKET_STORE } from './_shared/blobs.mjs';
 import {
   formatPgDate,
+  getIstTodayIso,
   isEventAssetUrl,
   isIsoDate,
   isSecurePaymentUrl,
@@ -19,6 +20,14 @@ const BOOKING_PAGE_SIZE = 100;
 function fileUrl(bucket, key) {
   if (!key) return null;
   return `/api/admin-file?bucket=${encodeURIComponent(bucket)}&key=${encodeURIComponent(key)}`;
+}
+
+function extractEventAssetKey(url, eventKey) {
+  if (typeof url !== 'string' || !url) return null;
+  const prefix = `/api/asset?key=${eventKey}/`;
+  if (!url.startsWith(prefix)) return null;
+  const key = url.slice('/api/asset?key='.length);
+  return key.includes('..') || key.includes('\\') ? null : key;
 }
 
 export default async (request) => {
@@ -65,18 +74,28 @@ export default async (request) => {
     if (!settings) {
       return jsonResponse({
         adminRole: admin.role,
+        istToday: getIstTodayIso(),
         events,
         settings: null,
         packages: [],
         availability: null,
         totals: { pending: 0, approved: 0, rejected: 0 },
+        entrySummary: {
+          totalTickets: 0,
+          doneTickets: 0,
+          pendingTickets: 0,
+          totalAttendees: 0,
+          doneAttendees: 0,
+          pendingAttendees: 0,
+        },
+        entryList: [],
         bookings: [],
         nextOffset: null,
       });
     }
 
     const selectedEventKey = settings.event_key;
-    const [bookingsRaw, packages, availability, statusCounts] = await Promise.all([
+    const [bookingsRaw, packages, availability, statusCounts, entryRows] = await Promise.all([
       sql`
         select
           b.id,
@@ -134,6 +153,32 @@ export default async (request) => {
         from bookings
         where event_key = ${selectedEventKey}
       `,
+      sql`
+        select
+          t.id as ticket_id,
+          t.ticket_code,
+          t.party_size,
+          t.status as ticket_status,
+          t.used_at,
+          scanner.email as used_by_email,
+          b.id as booking_id,
+          b.booking_reference,
+          b.customer_name,
+          b.customer_phone,
+          b.customer_email,
+          b.package_key,
+          b.approved_at,
+          p.display_name as package_display_name
+        from tickets t
+        join bookings b on b.id = t.booking_id
+        left join ticket_packages p
+          on p.event_key = b.event_key and p.package_key = b.package_key
+        left join event_admins scanner on scanner.id = t.used_by
+        where b.event_key = ${selectedEventKey}
+          and b.status = 'approved'
+          and t.status in ('valid', 'used')
+        order by b.customer_name asc, t.ticket_code asc
+      `,
     ]);
 
     const totals = {
@@ -142,6 +187,46 @@ export default async (request) => {
       rejected: Number(statusCounts[0]?.rejected || 0),
     };
     const totalCount = totals.pending + totals.approved + totals.rejected;
+
+    const entryList = entryRows.map((row) => ({
+      ticket_id: row.ticket_id,
+      ticket_code: row.ticket_code,
+      party_size: Number(row.party_size),
+      ticket_status: row.ticket_status,
+      used_at: row.used_at,
+      used_by_email: row.used_by_email || null,
+      booking_id: row.booking_id,
+      booking_reference: row.booking_reference,
+      customer_name: row.customer_name,
+      customer_phone: row.customer_phone,
+      customer_email: row.customer_email,
+      package_key: row.package_key,
+      package_name: row.package_display_name || row.package_key,
+      approved_at: row.approved_at,
+    }));
+
+    const entrySummary = entryList.reduce(
+      (acc, item) => {
+        acc.totalTickets += 1;
+        acc.totalAttendees += item.party_size;
+        if (item.ticket_status === 'used') {
+          acc.doneTickets += 1;
+          acc.doneAttendees += item.party_size;
+        } else {
+          acc.pendingTickets += 1;
+          acc.pendingAttendees += item.party_size;
+        }
+        return acc;
+      },
+      {
+        totalTickets: 0,
+        doneTickets: 0,
+        pendingTickets: 0,
+        totalAttendees: 0,
+        doneAttendees: 0,
+        pendingAttendees: 0,
+      }
+    );
 
     const bookings = bookingsRaw.map((booking) => {
       const tickets = Array.isArray(booking.tickets) ? booking.tickets : [];
@@ -157,11 +242,14 @@ export default async (request) => {
 
     return jsonResponse({
       adminRole: admin.role,
+      istToday: getIstTodayIso(),
       events,
       settings,
       packages,
       availability,
       totals,
+      entrySummary,
+      entryList,
       bookings,
       nextOffset: offsetValue + bookings.length < totalCount ? offsetValue + bookings.length : null,
     });
@@ -427,6 +515,148 @@ export default async (request) => {
       `;
     }
     return jsonResponse({ status: 'updated' });
+  }
+
+  if (body.action === 'deleteEvent') {
+    if (admin.role !== 'owner') {
+      return jsonResponse({ error: 'Only the event owner can delete events' }, 403);
+    }
+    const eventKey = typeof body.eventKey === 'string' ? body.eventKey.trim() : '';
+    if (!isValidEventKey(eventKey)) {
+      return jsonResponse({ error: 'Invalid event key' }, 400);
+    }
+
+    const eventRows = await sql`
+      select event_key, event_name, brand_logo_url, ticket_artwork_url
+      from event_settings
+      where event_key = ${eventKey}
+      limit 1
+    `;
+    const eventRow = eventRows[0];
+    if (!eventRow) {
+      return jsonResponse({ error: 'Event not found' }, 404);
+    }
+
+    const [bookingBlobRows, ticketBlobRows] = await Promise.all([
+      sql`
+        select identity_object_path, payment_object_path
+        from bookings
+        where event_key = ${eventKey}
+      `,
+      sql`
+        select t.ticket_pdf_path
+        from tickets t
+        join bookings b on b.id = t.booking_id
+        where b.event_key = ${eventKey}
+      `,
+    ]);
+
+    const evidenceKeys = bookingBlobRows.flatMap((row) => [
+      row.identity_object_path,
+      row.payment_object_path,
+    ]);
+    const ticketKeys = ticketBlobRows.map((row) => row.ticket_pdf_path);
+    const assetKeys = [
+      extractEventAssetKey(eventRow.brand_logo_url, eventKey),
+      extractEventAssetKey(eventRow.ticket_artwork_url, eventKey),
+    ];
+
+    // Delete bookings first so tickets cascade cleanly before ticket_packages are dropped.
+    await sql`delete from bookings where event_key = ${eventKey}`;
+    await sql`delete from event_settings where event_key = ${eventKey}`;
+
+    await sql`
+      insert into event_admin_audit (admin_user_id, action, details)
+      values (
+        ${admin.id}::uuid,
+        'event_deleted',
+        ${JSON.stringify({
+          eventKey,
+          eventName: eventRow.event_name,
+          deletedBookings: bookingBlobRows.length,
+          deletedTickets: ticketBlobRows.length,
+        })}::jsonb
+      )
+    `;
+
+    await Promise.allSettled([
+      deleteBlobs(EVIDENCE_STORE, evidenceKeys),
+      deleteBlobs(TICKET_STORE, ticketKeys),
+      deleteBlobs(ASSET_STORE, assetKeys),
+    ]);
+
+    return jsonResponse({
+      status: 'deleted',
+      eventKey,
+      deletedBookings: bookingBlobRows.length,
+      deletedTickets: ticketBlobRows.length,
+    });
+  }
+
+  if (body.action === 'deleteBooking') {
+    if (admin.role !== 'owner') {
+      return jsonResponse({ error: 'Only the event owner can delete bookings' }, 403);
+    }
+    const bookingId = String(body.bookingId || '');
+    if (!isValidUuid(bookingId)) {
+      return jsonResponse({ error: 'Invalid booking ID' }, 400);
+    }
+
+    const bookingRows = await sql`
+      select
+        id,
+        event_key,
+        booking_reference,
+        customer_name,
+        status,
+        identity_object_path,
+        payment_object_path
+      from bookings
+      where id = ${bookingId}::uuid
+      limit 1
+    `;
+    const booking = bookingRows[0];
+    if (!booking) {
+      return jsonResponse({ error: 'Booking not found' }, 404);
+    }
+
+    const ticketRows = await sql`
+      select ticket_pdf_path
+      from tickets
+      where booking_id = ${bookingId}::uuid
+    `;
+
+    // Deleting the booking cascades to its tickets; audit references are set to null.
+    await sql`delete from bookings where id = ${bookingId}::uuid`;
+
+    await sql`
+      insert into event_admin_audit (admin_user_id, action, details)
+      values (
+        ${admin.id}::uuid,
+        'booking_deleted',
+        ${JSON.stringify({
+          eventKey: booking.event_key,
+          bookingReference: booking.booking_reference,
+          customerName: booking.customer_name,
+          previousStatus: booking.status,
+          deletedTickets: ticketRows.length,
+        })}::jsonb
+      )
+    `;
+
+    await Promise.allSettled([
+      deleteBlobs(EVIDENCE_STORE, [booking.identity_object_path, booking.payment_object_path]),
+      deleteBlobs(
+        TICKET_STORE,
+        ticketRows.map((row) => row.ticket_pdf_path)
+      ),
+    ]);
+
+    return jsonResponse({
+      status: 'deleted',
+      bookingId,
+      bookingReference: booking.booking_reference,
+    });
   }
 
   return jsonResponse({ error: 'Unsupported admin action' }, 400);
