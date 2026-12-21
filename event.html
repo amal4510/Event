@@ -59,7 +59,7 @@
           </header>
 
           <div class="event-hero-copy">
-            <span class="event-hero-eyebrow"><span aria-hidden="true"></span> BROTHERS EVENT &amp; ART PRESENTS</span>
+            <span class="event-hero-eyebrow"><span aria-hidden="true"></span> BROTHERS EVENT &amp; ART / RADHE KRISHNA EVENT PRESENTS</span>
             <h1 id="eventName"></h1>
             <p class="event-hero-tagline event-nye-only" id="eventHeroTagline">New Year Eve</p>
             <p class="event-hero-welcome event-nye-only" id="eventHeroWelcome">Welcome 2027 together!</p>
@@ -243,11 +243,10 @@
             <h2 id="bookingFlowHeading">How to book your ticket</h2>
           </div>
           <ol class="event-flow-list">
-            <li><span>01</span><div><h3>Select your package</h3><p>Choose the ticket package that suits your group.</p></div></li>
-            <li><span>02</span><div><h3>Fill in your details</h3><p>Enter your name, mobile number and email.</p></div></li>
-            <li><span>03</span><div><h3>Make your payment</h3><p>Use the UPI / payment link or scan the QR code for your selected package.</p></div></li>
-            <li><span>04</span><div><h3>Upload payment screenshot</h3><p>Submit the screenshot with your booking application.</p></div></li>
-            <li><span>05</span><div><h3>Get booking confirmation</h3><p>Your e-ticket follows only after payment verification and approval.</p></div></li>
+            <li><span>01</span><div><h3>Fill in your details</h3><p>Choose a package above, then enter your name, mobile number and email.</p></div></li>
+            <li><span>02</span><div><h3>Make your payment</h3><p>Use the UPI / payment link or scan the QR code for your selected package.</p></div></li>
+            <li><span>03</span><div><h3>Upload payment screenshot</h3><p>Submit the screenshot with your booking application.</p></div></li>
+            <li><span>04</span><div><h3>Get booking confirmation</h3><p>Your e-ticket follows only after payment verification and approval.</p></div></li>
           </ol>
         </div>
       </section>
@@ -284,66 +283,74 @@
           <div class="event-section-heading">
             <span class="event-eyebrow">RESERVE YOUR PLACE</span>
             <h2 id="bookingHeading">Complete your booking</h2>
-            <p>Select a package, follow its payment link, then send your application for verification.</p>
+            <p>Enter your contact details first, then pay using the selected package link or QR code.</p>
           </div>
 
           <div class="event-booking-layout">
-            <section class="event-payment-panel" id="eventPaymentPanel" aria-labelledby="eventPaymentHeading">
-              <span class="event-step-label"><span>01</span> PAYMENT</span>
-              <h3 id="eventPaymentHeading">Pay for your package</h3>
-              <p id="paymentInstructions">Choose a package above to show its UPI link and payment QR code.</p>
-              <a class="event-button event-button-gold event-payment-link" id="eventPaymentLink" href="#" target="_blank" rel="noopener noreferrer" hidden>Continue to secure payment</a>
-              <div class="event-payment-divider" id="eventPaymentDivider" hidden><span>OR SCAN QR</span></div>
-              <div class="event-payment-qr-box" id="eventPaymentQrBox" hidden>
-                <div class="event-payment-qr-frame">
-                  <img id="eventPaymentQrImage" alt="Package payment QR code" />
-                </div>
-                <p class="event-payment-qr-caption" id="eventPaymentQrCaption">Scan with any UPI app to pay</p>
-                <a class="event-payment-qr-open" id="eventPaymentQrOpen" href="#" target="_blank" rel="noopener noreferrer">Open / save QR image ↗</a>
-              </div>
-              <div class="event-payment-reminder">
-                <span aria-hidden="true">i</span>
-                <small>A payment screenshot is supporting evidence, not proof of payment. The team verifies the transaction before approval.</small>
-              </div>
-            </section>
-
             <form class="event-booking-panel" id="eventBookingForm">
-              <span class="event-step-label"><span>02</span> BOOKING REQUEST</span>
-              <h3>Send your application</h3>
-              <p class="booking-config-notice" id="bookingConfigNotice">Ticket sales are paused while event publication and package payment options are being configured.</p>
+              <div id="bookingDetailsStep" class="event-booking-step">
+                <span class="event-step-label"><span>01</span> YOUR DETAILS</span>
+                <h3>Start with your booking details</h3>
+                <p class="booking-config-notice" id="bookingConfigNotice">Choose a package above, then enter your contact details to continue.</p>
+                <div class="ticket-form-grid">
+                  <div class="field">
+                    <label for="bookingName">Full name *</label>
+                    <input type="text" id="bookingName" name="name" autocomplete="name" maxlength="120" required />
+                  </div>
+                  <div class="field">
+                    <label for="bookingPhone">Mobile number *</label>
+                    <input type="tel" id="bookingPhone" name="phone" autocomplete="tel" inputmode="tel" maxlength="20" required />
+                  </div>
+                  <div class="field">
+                    <label for="bookingEmail">Email address *</label>
+                    <input type="email" id="bookingEmail" name="email" autocomplete="email" maxlength="254" required />
+                  </div>
+                  <div class="field booking-total-field">
+                    <span class="field-label">Amount to pay</span>
+                    <output id="bookingTotal">Choose a package</output>
+                  </div>
+                </div>
+                <button class="event-button event-button-gold event-submit-button" id="bookingContinue" type="button" disabled>Continue to payment</button>
+              </div>
+
+              <section class="event-payment-panel" id="eventPaymentPanel" aria-labelledby="eventPaymentHeading" hidden>
+                <span class="event-step-label"><span>02</span> PAYMENT</span>
+                <h3 id="eventPaymentHeading">Pay for your package</h3>
+                <p id="paymentInstructions">Your package payment options will appear here.</p>
+                <a class="event-button event-button-gold event-payment-link" id="eventPaymentLink" href="#" target="_blank" rel="noopener noreferrer" hidden>Continue to secure payment</a>
+                <div class="event-payment-divider" id="eventPaymentDivider" hidden><span>OR SCAN QR</span></div>
+                <div class="event-payment-qr-box" id="eventPaymentQrBox" hidden>
+                  <div class="event-payment-qr-frame">
+                    <img id="eventPaymentQrImage" alt="Package payment QR code" />
+                  </div>
+                  <p class="event-payment-qr-caption" id="eventPaymentQrCaption">Scan with any UPI app to pay</p>
+                  <a class="event-payment-qr-open" id="eventPaymentQrOpen" href="#" target="_blank" rel="noopener noreferrer">Open / save QR image ↗</a>
+                </div>
+                <div class="event-payment-reminder">
+                  <span aria-hidden="true">i</span>
+                  <small>A payment screenshot is supporting evidence, not proof of payment. The team verifies the transaction before approval.</small>
+                </div>
+
+                <div class="field event-payment-proof-field">
+                  <label for="paymentProof">Payment screenshot *</label>
+                  <input type="file" id="paymentProof" name="paymentProof" accept="image/jpeg,image/png,application/pdf" />
+                  <small>Only your payment screenshot is needed. Our team verifies the actual payment before approving your booking.</small>
+                </div>
+                <label class="booking-consent">
+                  <input type="checkbox" id="bookingConsent" name="consent" />
+                  <span>I consent to secure processing of my booking details and payment screenshot, and to receive ticket updates by email and WhatsApp. *</span>
+                </label>
+                <div class="event-booking-actions">
+                  <button class="event-step-back" id="bookingBack" type="button">Back to details</button>
+                  <button class="event-button event-button-gold event-submit-button" id="bookingSubmit" type="submit" disabled>Submit booking application</button>
+                </div>
+                <p class="booking-pending-note">Your application is not a ticket. Entry is allowed only after payment verification and approval.</p>
+              </section>
+
               <input type="hidden" name="eventKey" id="bookingEventKey" />
               <input type="hidden" name="packageKey" id="bookingPackageKey" />
               <input type="hidden" name="quantity" value="1" />
-              <div class="ticket-form-grid">
-                <div class="field">
-                  <label for="bookingName">Full name *</label>
-                  <input type="text" id="bookingName" name="name" autocomplete="name" maxlength="120" required />
-                </div>
-                <div class="field">
-                  <label for="bookingPhone">Mobile number *</label>
-                  <input type="tel" id="bookingPhone" name="phone" autocomplete="tel" inputmode="tel" maxlength="20" required />
-                </div>
-                <div class="field">
-                  <label for="bookingEmail">Email address *</label>
-                  <input type="email" id="bookingEmail" name="email" autocomplete="email" maxlength="254" required />
-                </div>
-                <div class="field">
-                  <label for="paymentProof">Payment screenshot *</label>
-                  <input type="file" id="paymentProof" name="paymentProof" accept="image/jpeg,image/png,application/pdf" required />
-                  <small>Only your payment screenshot is needed. Our team verifies the actual payment before approving your booking.</small>
-                </div>
-                <div class="field booking-total-field">
-                  <span class="field-label">Amount to pay</span>
-                  <output id="bookingTotal">Choose a package</output>
-                </div>
-              </div>
-              <label class="booking-consent">
-                <input type="checkbox" id="bookingConsent" name="consent" required />
-                <span>I consent to secure processing of my booking details and payment screenshot, and to receive ticket updates by email and WhatsApp. *</span>
-              </label>
               <div class="event-booking-message" id="bookingMessage" role="alert" hidden></div>
-              <button class="event-button event-button-gold event-submit-button" id="bookingSubmit" type="submit" disabled>Bookings are not open</button>
-              <p class="booking-pending-note">Your application is not a ticket. Entry is allowed only after payment verification and approval.</p>
             </form>
 
             <aside class="event-contact-panel" aria-labelledby="eventContactHeading">
@@ -352,11 +359,11 @@
               <p>Contact our team for ticket, payment or event questions.</p>
               <a class="event-contact-link" href="tel:+917559304423">
                 <span>Mahesh Bari</span>
-                <strong>+91 75593 04423</strong>
+                <strong>+91 7559304423</strong>
               </a>
               <a class="event-contact-link" href="tel:+918806418304">
-                <span>Yash Yadav</span>
-                <strong>+91 88064 18304</strong>
+                <span>Saurabh Ray</span>
+                <strong>+91 7275567013</strong>
               </a>
             </aside>
           </div>
@@ -375,8 +382,8 @@
         />
           </a>
           <p>We create. You celebrate.</p>
-          <p class="event-footer-credit" style="color:var(--cream)">Designed by <a href="https://thetechnocyte.com" target="_blank" rel="noopener noreferrer" style="color:var(--cream)">Technocyte</a></p>
-          <div class="event-footer-socials" style="color:var(--cream)">
+          <p class="event-footer-credit">Designed by <a href="https://thetechnocyte.com" target="_blank" rel="noopener noreferrer">Technocyte</a></p>
+          <div class="event-footer-socials">
             <a href="https://www.instagram.com/brothers.event.co.in?bqrl=ZWFzOWF2MjNzYmZ0" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="18" cy="6" r="1" fill="currentColor" stroke="none"/></svg>
             </a>

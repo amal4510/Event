@@ -9,6 +9,9 @@
   const bookingSubmit = document.getElementById('bookingSubmit');
   const bookingMessage = document.getElementById('bookingMessage');
   const bookingConfigNotice = document.getElementById('bookingConfigNotice');
+  const bookingDetailsStep = document.getElementById('bookingDetailsStep');
+  const bookingContinue = document.getElementById('bookingContinue');
+  const bookingBack = document.getElementById('bookingBack');
   const paymentLink = document.getElementById('eventPaymentLink');
   const paymentDivider = document.getElementById('eventPaymentDivider');
   const paymentQrBox = document.getElementById('eventPaymentQrBox');
@@ -18,6 +21,8 @@
   const paymentPanel = document.getElementById('eventPaymentPanel');
   const packageKeyInput = document.getElementById('bookingPackageKey');
   const bookingTotal = document.getElementById('bookingTotal');
+  const paymentProofInput = document.getElementById('paymentProof');
+  const bookingConsent = document.getElementById('bookingConsent');
   const revealObserver =
     'IntersectionObserver' in window &&
     !window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -147,8 +152,16 @@
   function selectPackage(ticketPackage, button) {
     selectedPackage = ticketPackage;
     packageKeyInput.value = ticketPackage.key;
-    bookingSubmit.disabled = false;
+    bookingDetailsStep.hidden = false;
+    paymentPanel.hidden = true;
+    paymentProofInput.required = false;
+    paymentProofInput.value = '';
+    bookingConsent.required = false;
+    bookingConsent.checked = false;
+    bookingSubmit.disabled = true;
+    bookingContinue.disabled = !bookingOpen;
     bookingTotal.textContent = formatPrice(ticketPackage.price);
+    bookingMessage.hidden = true;
 
     const hasLink = validPaymentUrl(ticketPackage.paymentUrl || '');
     const hasQr = validPaymentQrUrl(ticketPackage.paymentQrUrl || '');
@@ -201,11 +214,50 @@
       card.classList.toggle('is-selected', selected);
       card.querySelector('.ticket-select-button')?.setAttribute('aria-pressed', String(selected));
     });
-    (paymentPanel || document.getElementById('eventBooking')).scrollIntoView({
+    bookingForm.scrollIntoView({
       behavior: 'smooth',
       block: 'start',
     });
   }
+
+  bookingContinue.addEventListener('click', () => {
+    bookingMessage.hidden = true;
+    if (!bookingOpen || !selectedPackage || packageKeyInput.value !== selectedPackage.key) {
+      showMessage('Choose an available package before continuing to payment.', true);
+      return;
+    }
+    if (!bookingForm.reportValidity()) return;
+
+    const phoneDigits = document.getElementById('bookingPhone').value.replace(/\D/g, '');
+    if (phoneDigits.length < 10 || phoneDigits.length > 15) {
+      showMessage('Enter a valid mobile number with 10 to 15 digits.', true);
+      document.getElementById('bookingPhone').focus();
+      return;
+    }
+
+    paymentProofInput.required = true;
+    bookingConsent.required = true;
+    bookingDetailsStep.hidden = true;
+    paymentPanel.hidden = false;
+    bookingSubmit.disabled = false;
+    paymentPanel.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    });
+  });
+
+  bookingBack.addEventListener('click', () => {
+    paymentProofInput.required = false;
+    bookingConsent.required = false;
+    paymentPanel.hidden = true;
+    bookingDetailsStep.hidden = false;
+    bookingSubmit.disabled = true;
+    bookingMessage.hidden = true;
+    bookingDetailsStep.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    });
+  });
 
   function renderPackages(packages) {
     packageGrid.replaceChildren();
@@ -315,10 +367,10 @@
     document.getElementById('eventVenueRegion').hidden = !isNewYearEvent;
     document.getElementById('eventPackageNote').textContent = isNewYearEvent && !hasVipCottagePackage
       ? bookingOpen
-        ? 'Select one of the ticket packages to view its UPI link and payment QR code. VIP cottage enquiries are handled separately.'
+        ? 'Choose a ticket package, then enter your details in the booking form to view its payment link and QR code. VIP cottage enquiries are handled separately.'
         : 'Ticket sales open when the event is published and payment options are configured for every package. VIP cottage enquiries are handled separately.'
       : bookingOpen
-        ? 'Select a package to view its UPI / payment link and QR code.'
+        ? 'Choose a ticket package, then enter your details in the booking form to view its UPI / payment link and QR code.'
         : 'Ticket sales open when the event is published and payment options are configured for every package.';
     const poster = document.getElementById('eventPoster');
     if (
@@ -338,9 +390,11 @@
       : 'Bookings not open';
     status.hidden = false;
     bookingConfigNotice.textContent = bookingOpen
-      ? 'Select a ticket package, pay using its UPI / payment link or QR code, then submit this application with your screenshot.'
+      ? 'Choose a ticket package and enter your contact details first. Payment options appear in the next step.'
       : 'Ticket sales are paused until the event is published and payment options are configured for every package.';
-    bookingSubmit.disabled = !bookingOpen || !selectedPackage;
+    bookingContinue.disabled = !bookingOpen || !selectedPackage;
+    bookingContinue.textContent = bookingOpen ? 'Continue to payment' : 'Bookings are not open';
+    bookingSubmit.disabled = !bookingOpen || !selectedPackage || paymentPanel.hidden;
     bookingSubmit.textContent = bookingOpen ? 'Submit booking application' : 'Bookings are not open';
     if (cottageCard) cottageCard.hidden = eventKey !== 'nye-2027' || hasVipCottagePackage;
     renderPackages(packages);
@@ -374,7 +428,11 @@
     event.preventDefault();
     bookingMessage.hidden = true;
     if (!bookingOpen || !selectedPackage || packageKeyInput.value !== selectedPackage.key) {
-      showMessage('Choose a package and complete its payment before submitting your application.', true);
+      showMessage('Choose a package and complete the payment step before submitting your application.', true);
+      return;
+    }
+    if (paymentPanel.hidden) {
+      showMessage('Enter your details and continue to payment before submitting your application.', true);
       return;
     }
 
@@ -413,12 +471,17 @@
       document.getElementById('bookingEventKey').value = eventKey;
       packageKeyInput.value = '';
       selectedPackage = null;
+      bookingDetailsStep.hidden = false;
+      paymentPanel.hidden = true;
+      paymentProofInput.required = false;
+      bookingConsent.required = false;
       packageGrid.querySelectorAll('.ticket-package-card').forEach((card) => {
         card.classList.remove('is-selected');
         card.querySelector('.ticket-select-button')?.setAttribute('aria-pressed', 'false');
       });
       resetPaymentDisplay();
       bookingTotal.textContent = 'Choose a package';
+      bookingContinue.disabled = !bookingOpen;
       showMessage(
         `Application ${result.reference} received. Payment is pending verification; this is not yet a valid entry ticket.`
       );
@@ -426,7 +489,7 @@
       console.error('Booking submission failed:', error);
       showMessage(error instanceof Error ? error.message : 'Booking submission failed. Try again later.', true);
     } finally {
-      bookingSubmit.disabled = !bookingOpen || !selectedPackage;
+      bookingSubmit.disabled = !bookingOpen || !selectedPackage || paymentPanel.hidden;
       bookingSubmit.textContent = bookingOpen ? 'Submit booking application' : 'Bookings are not open';
     }
   });
